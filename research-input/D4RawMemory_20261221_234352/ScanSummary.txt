@@ -1,0 +1,10 @@
+﻿Diablo IV raw memory scan
+Time: 2026-12-21T23:43:52.2565510+08:00
+ModuleBase: 0x7FF6430A0000
+Build: GameBuildOffsets { GameObjectPointerRva = 79691032, Pool = PoolLayout { ContainerSize = 696, CapacityOffset = 256, MaxIndexOffset = 264, ShiftOffset = 688, MaskOffset = 692, ChunkTableOffset = 288 }, Scene = PoolParameters { ContainerOffset = 3088, StrideBase = 2351, ContainerBehindPointer = False }, Actor = PoolParameters { ContainerOffset = 2928, StrideBase = 3111, ContainerBehindPointer = False }, CSceneVtableRva = 0, Conversation = , Acd = AcdOffsets { Pool = PoolParameters { ContainerOffset = 2736, StrideBase = 1575, ContainerBehindPointer = True }, AttributeTableRva = 80151424, AttributeStride = 88, AttributeNameOffset = 64, Fields = AcdFields { RActorId = 20, ActorSno = 80, Position = 124, Attributes = 672, RecordBytes = 680 } }, ActorFields = RActorFields { AcdId = 12, PreviousState = 328, ActorSno = 1464, Position = 1888, Rotation = 1872, WorldId = 1956, SceneId = 1960, Placement = 1964, RecordBytes = 1968 }, GameFields = GameObjectFields { WorldTier = 2448, WorldStates = 2648, PlayerBlock = 2688, MapObject = 3184 }, SceneRecordOffset = 360 }
+ACD count: 168
+RActor count: 369
+Player position: <17.546875, 5.571289, 0>
+ACD slot bytes: 680
+RActor slot bytes: 1968
+Map offsets: 0x8, 0x38, 0xD8, 0x108
