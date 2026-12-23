@@ -42,6 +42,7 @@ internal static class Program
                 "actors" => ActorsCommand.Run(rest),
                 "effects" => EffectsCommand.Run(rest),
                 "acd" => AcdCommand.Run(rest),
+            "raw-dump" => RawDumpCommand.Run(rest),
                 "layout" => LayoutCommand.Run(rest),
                 "containers" => ContainersCommand.Run(rest),
                 "gcheck" => GCheckCommand.Run(rest),

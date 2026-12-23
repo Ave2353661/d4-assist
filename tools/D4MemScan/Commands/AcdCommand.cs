@@ -71,17 +71,49 @@ internal static class AcdCommand
             }
             var defs = new ActorDefinitionReader(store, schema);
 
-            // --all: every occupied ACD slot, also those with no placed RActor (items in the inventory or stash), by SNO name.
-            if (reader.Has("--all"))
-            {
-                var all = acds.All()
-                    .Select(acd => (Acd: acd, Name: store.Name(acd.ActorSno)))
-                    .Where(c => match is null || c.Name is { } n && match.IsMatch(n)).ToList();
-                PrintAndSave([.. all.Select(c => new AcdLine(Vector3.Distance(c.Acd.Position, player.Position), "-", c.Acd.ActorSno, c.Name,
-                    defs.Read(c.Acd.ActorSno)?.GizmoType, c.Acd.RActorId, c.Acd.Id, c.Acd.SlotAddress,
-                    new SortedDictionary<string, string>(AcdWatch.Attributes(process, names, c.Acd))))], float.PositiveInfinity);
-                return 0;
-            }
+
+// --all: every occupied ACD slot, also those with no placed RActor.
+if (reader.Has("--all"))
+{
+    var all = acds.All()
+        .Select(acd => (Acd: acd, Name: store.Name(acd.ActorSno)))
+        .Where(c => match is null || c.Name is { } n && match.IsMatch(n))
+        .ToList();
+
+    var allLines = new List<AcdLine>();
+
+    foreach (var c in all)
+    {
+        var attributes = new SortedDictionary<string, string>(
+            AcdWatch.Attributes(process, names, c.Acd));
+
+        // Test the old placement field: ACD slot + 0xC8.
+        var word = new byte[sizeof(uint)];
+        var readable = process.TryRead(
+            c.Acd.SlotAddress + 0xC8,
+            word,
+            word.Length);
+
+        attributes["+0xC8 Placement"] = readable
+            ? $"0x{BitConverter.ToUInt32(word):X8}"
+            : "UNREADABLE";
+
+        allLines.Add(new AcdLine(
+            Vector3.Distance(c.Acd.Position, player.Position),
+            "-",
+            c.Acd.ActorSno,
+            c.Name,
+            defs.Read(c.Acd.ActorSno)?.GizmoType,
+            c.Acd.RActorId,
+            c.Acd.Id,
+            c.Acd.SlotAddress,
+            attributes));
+    }
+
+    PrintAndSave(allLines, float.PositiveInfinity);
+    return 0;
+}
+
 
             // Without --match: every gizmo (eActorGizmoType >= 0), the actors whose "used" state is wanted.
             var candidates = actors
