@@ -1,23 +1,15 @@
-using System.Buffers.Binary;
 using System.Globalization;
-using System.Numerics;
 using D4Data.Readers;
 using D4Memory.Actors;
 using D4Memory.SceneRoute;
 using D4MemScan.Scan;
 using D4Memory.Safety;
-using D4Memory.Scan;
 
 namespace D4MemScan.Commands;
 
 internal static class RawDumpCommand
 {
     private static readonly int[] MapOffsets = [0x08, 0x38, 0xD8, 0x108];
-
-    private const int MapHeaderBytes = 0x18;
-    private const int NodeBytes = 0x18;
-    private const int MaxBuckets = 65536;
-    private const int MaxNodesPerMap = 200000;
 
     public static int Run(string[] args)
     {
@@ -130,5 +122,4 @@ internal static class RawDumpCommand
             return 0;
         }
     }
-
 }
