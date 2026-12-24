@@ -1,10 +1,8 @@
 using System.Buffers.Binary;
-using System.Globalization;
 using System.Numerics;
 using D4MemScan.Commands;
 using D4Memory.Actors;
 using D4Memory.Tests;
-using D4Memory.Scan;
 
 namespace D4MemScan.Tests;
 
@@ -29,7 +27,7 @@ public sealed class RawDumpExporterTests : IDisposable
         const long nodeAddress = 0x40000;
 
         memory.AddRegion(acdSlot, [0xAA, 0xBB, 0xCC, 0xDD]);
-        memory.AddRegion(attributes, BuildAttributeRegion(attributes, bucketArray, nodeAddress));
+        memory.AddRegion(attributes, BuildAttributeRegion(bucketArray));
         memory.AddRegion(bucketArray, BuildBucket(nodeAddress + 8));
         memory.AddRegion(nodeAddress, BuildNode(0x12345678, 7, 0, 1, 0x3F800000));
 
@@ -100,7 +98,7 @@ public sealed class RawDumpExporterTests : IDisposable
     }
 
     [Fact]
-    public void ExportAll_ReportsUnreadableHeaderAndNode()
+    public void ExportAll_ReportsUnreadableNode()
     {
         var memory = new FakeMemoryReader();
         const long attributes = 0x20000;
@@ -162,7 +160,7 @@ public sealed class RawDumpExporterTests : IDisposable
         const long nodeAddress = 0x40000;
         const long link = nodeAddress + 8;
 
-        memory.AddRegion(attributes, BuildAttributeRegion(attributes, bucketArray, nodeAddress, entryCount: 2, nextLink: link));
+        memory.AddRegion(attributes, BuildAttributeRegion(bucketArray, entryCount: 2));
         memory.AddRegion(bucketArray, BuildBucket(link));
         memory.AddRegion(nodeAddress, BuildNode(0x1234, 0, link, 0, 42));
 
@@ -177,8 +175,8 @@ public sealed class RawDumpExporterTests : IDisposable
     }
 
     private static byte[] BuildAttributeRegion(
-        long attributes, long bucketArray, long nodeAddress,
-        long entryCount = 1, long nextLink = 0)
+        long bucketArray,
+        long entryCount = 1)
     {
         var data = new byte[0x180];
         WriteMapHeader(data, 0x08, 1, bucketArray, entryCount);
