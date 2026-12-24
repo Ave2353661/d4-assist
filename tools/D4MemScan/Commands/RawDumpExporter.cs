@@ -164,7 +164,7 @@ public static class RawDumpExporter
             "AttributeID,Parameter,NextLink,Kind,RawValue," +
             "NodeRead,NodeRawHex,TraversalStatus");
 
-        foreach (var acd in acds.All())
+        foreach (var acd in acds)
         {
             for (int mapIndex = 0; mapIndex < MapOffsets.Length; mapIndex++)
             {
