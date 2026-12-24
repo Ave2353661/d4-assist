@@ -123,6 +123,37 @@ public sealed class RawDumpExporterTests : IDisposable
     }
 
     [Fact]
+    public void ExportAll_ReportsUnreadableAttributeHeader()
+    {
+        var memory = new FakeMemoryReader();
+        var acd = new AcdRecord(0x10000, 1, 2, 3, Vector3.Zero, 0x8000);
+
+        RawDumpExporter.ExportAll(memory, [acd], [], 0, 0, _directory);
+
+        var maps = File.ReadAllLines(Path.Combine(_directory, "AttributeMaps.csv"));
+        Assert.Equal(5, maps.Length);
+        Assert.All(maps.Skip(1), line => Assert.Contains("HEADER_UNREADABLE", line));
+    }
+
+    [Fact]
+    public void ExportAll_ReportsUnreadableBucketArray()
+    {
+        var memory = new FakeMemoryReader();
+        const long attributes = 0x20000;
+        var data = new byte[0x180];
+        WriteMapHeader(data, 0x08, 1, 0, 1);
+        memory.AddRegion(attributes, data);
+
+        var acd = new AcdRecord(0x10000, 1, 2, 3, Vector3.Zero, attributes);
+        RawDumpExporter.ExportAll(memory, [acd], [], 0, 0, _directory);
+
+        var maps = File.ReadAllLines(Path.Combine(_directory, "AttributeMaps.csv"));
+        Assert.Contains("BUCKET_READ_FAILURE", maps[1]);
+        var buckets = File.ReadAllLines(Path.Combine(_directory, "BucketLinks.csv"));
+        Assert.Contains("UNREADABLE", buckets[1]);
+    }
+
+    [Fact]
     public void ExportAll_DetectsCyclicNodeChain()
     {
         var memory = new FakeMemoryReader();
