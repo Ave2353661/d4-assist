@@ -151,15 +151,15 @@ async function refreshAcds(){
 }
 async function selectAcd(id){
   selectedAcdId=id;
-  document.querySelectorAll("#acdRows tr").forEach(r=>r.classList.toggle("selected",r.dataset.acdId===id));
+  document.querySelectorAll('#acdRows tr').forEach(r=>r.classList.toggle('selected',r.dataset.acdId===id));
   try{
-    const [rawResponse,listResponse]=await Promise.all([fetch("/api/acds/"+id+"/raw",{cache:"no-store"}),fetch("/api/acds",{cache:"no-store"})]);
-    if(!rawResponse.ok)throw new Error("原始槽位暂时不可读");
-    const raw=await rawResponse.json(),items=await listResponse.json(),item=items.find(a=>a.id.toString(16).toUpperCase()===id);
-    $("rawHint").textContent="ACD 0x"+id+" · 槽位 "+raw.slotAddress+" · "+raw.stride+" 字节";
-    $("rawHex").textContent=raw.words.map(w=>w.offset+"  "+w.hex.padEnd(8," ")+"  "+(w.value??"")).join("\\n");
-    $("attributeRows").innerHTML=attributes.map(a=>'<tr><td>'+escapeHtml(a.name)+'<br><span class="muted">0x'+a.id.toString(16).toUpperCase()+'</span></td><td>'+(a.parameter===-1?'—':'0x'+a.parameter.toString(16).toUpperCase())+'</td><td>'+a.rawValue+'</td><td>'+escapeHtml(a.value)+'</td><td>'+a.map+'</td></tr>').join("")||'<tr><td colspan="5" class="muted">该对象当前没有可读取的属性项。</td></tr>';
-  }catch(err){$("rawHint").textContent=err.message;$("rawHex").textContent="";}
+    const [rawResponse,attributesResponse]=await Promise.all([fetch('/api/acds/'+id+'/raw',{cache:'no-store'}),fetch('/api/acds/'+id+'/attributes',{cache:'no-store'})]);
+    if(!rawResponse.ok)throw new Error('原始槽位暂时不可读');
+    const raw=await rawResponse.json(),attributes=attributesResponse.ok?await attributesResponse.json():[];
+    $('rawHint').textContent='ACD 0x'+id+' · 槽位 '+raw.slotAddress+' · '+raw.stride+' 字节';
+    $('rawHex').textContent=raw.words.map(w=>w.offset+'  '+w.hex.padEnd(8,' ')+'  '+(w.value??'')).join('\\n');
+    $('attributeRows').innerHTML=attributes.map(a=>'<tr><td>'+escapeHtml(a.name)+'<br><span class="muted">0x'+a.id.toString(16).toUpperCase()+'</span></td><td>'+(a.parameter===-1?'—':'0x'+a.parameter.toString(16).toUpperCase())+'</td><td>'+a.rawValue+'</td><td>'+escapeHtml(a.value)+'</td><td>'+a.map+'</td></tr>').join('')||'<tr><td colspan="5" class="muted">该对象当前没有可读取的属性项。</td></tr>';
+  }catch(err){$('rawHint').textContent=err.message;$('rawHex').textContent='';$('attributeRows').innerHTML='<tr><td colspan="5" class="muted">属性读取失败。</td></tr>';}
 }
 $("refreshAcds").addEventListener("click",refreshAcds);
 refreshStatus();setInterval(refreshStatus,3000);setInterval(()=>{if(!$("acdsPage").classList.contains("hidden"))refreshAcds();},2500);
