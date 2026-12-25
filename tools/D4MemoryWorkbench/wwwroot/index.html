@@ -252,8 +252,9 @@ async function refreshMonitor(){
          const r=byId.get(id).get(offset);
          if(!r)return '<td>—</td>';
          const change=monitorDisplayChanges.get(id+":"+offset);
-         const value=change?change.from+' → '+change.to:r.uint32;
-         return '<td class="'+(change?'changed':'')+'" title="HEX '+r.hex+'">'+(change?'<strong>'+value+'</strong>':value)+'</td>';
+         const value=change?change.from+' → '+change.to:String(r.uint32);
+         const details='HEX '+r.hex+' | Int32 '+r.int32+' | Float32 '+r.float32;
+         return '<td class="'+(change?'changed':'')+'" title="'+escapeHtml(details)+'"><strong>'+value+'</strong><small style="display:block;color:var(--muted);font:10px Consolas,monospace">HEX '+r.hex+'</small><small style="display:block;color:var(--muted);font:10px Consolas,monospace">I '+r.int32+' · F '+r.float32+'</small></td>';
        }).join("")+'</tr>').join("")+'</tbody></table></div>'
       :'<div class="monitor-empty">当前没有可读取的监控对象或偏移。</div>';
     renderMonitorEvents();
