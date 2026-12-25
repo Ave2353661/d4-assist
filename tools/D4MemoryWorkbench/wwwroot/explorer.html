@@ -1,0 +1,1469 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ACD Memory Explorer · 680 字节每 4 字节分布图</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0a0f16;
+  --bg-elev:#111923;
+  --panel:#131c27;
+  --panel-2:#1a2532;
+  --line:#263546;
+  --line-soft:#1e2b3a;
+  --text:#eaf1f7;
+  --muted:#93a6b8;
+  --faint:#667b8e;
+  --cyan:#38bdf8;
+  --green:#22c55e;
+  --green-deep:#0f7a3f;
+  --amber:#f59e0b;
+  --amber-deep:#a16207;
+  --orange:#f97316;
+  --orange-deep:#c2410c;
+  --slate:#334155;
+  --red:#f87171;
+  --mono:"SF Mono","Cascadia Code","Fira Code",Consolas,"Courier New",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --cell-h:56px;
+  --gap:5px;
+  --radius:16px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;min-height:100vh;color:var(--text);
+  font:14px/1.65 var(--sans);
+  background:
+    radial-gradient(900px 420px at 12% -8%,rgba(56,189,248,.10),transparent 65%),
+    radial-gradient(760px 380px at 88% -4%,rgba(34,197,94,.07),transparent 65%),
+    linear-gradient(180deg,#0b121b 0%,var(--bg) 420px);
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
+  background-image:linear-gradient(rgba(148,163,184,.045) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(148,163,184,.045) 1px,transparent 1px);
+  background-size:32px 32px;
+}
+.container{max-width:1440px;margin:0 auto;padding:0 24px;position:relative;z-index:1}
+
+/* Header */
+.topbar{border-bottom:1px solid var(--line-soft);background:rgba(10,15,22,.72);backdrop-filter:blur(10px)}
+.topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-top:20px;padding-bottom:20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px}
+.brand-mark{
+  width:44px;height:44px;border-radius:12px;flex:none;
+  display:grid;place-items:center;
+  background:linear-gradient(145deg,rgba(56,189,248,.20),rgba(34,197,94,.14));
+  border:1px solid rgba(56,189,248,.35);
+  box-shadow:0 0 24px rgba(56,189,248,.12),inset 0 1px 0 rgba(255,255,255,.08);
+}
+.brand-mark svg{width:24px;height:24px;stroke:var(--cyan);fill:none;stroke-width:1.6}
+h1{font-size:21px;line-height:1.25;margin:0;letter-spacing:-.01em;font-weight:700}
+h2{font-size:17px;line-height:1.35;margin:0;font-weight:650;letter-spacing:-.01em}
+h3{font-size:13px;margin:0 0 10px;color:var(--muted);font-weight:600;letter-spacing:.02em}
+p{margin:4px 0;color:var(--muted)}
+.topbar p{font-size:12.5px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{
+  font:600 11.5px/1 var(--mono);color:#bcd6e6;
+  padding:8px 11px;border-radius:999px;
+  background:rgba(26,37,50,.85);border:1px solid var(--line);
+}
+.chip b{color:var(--cyan);font-weight:700}
+
+/* Panels */
+main{padding-top:22px;padding-bottom:36px;display:grid;gap:18px}
+.panel{
+  background:linear-gradient(180deg,#151f2b 0%,#111923 100%);
+  border:1px solid var(--line);border-radius:var(--radius);
+  padding:22px;min-width:0;
+  box-shadow:0 12px 32px rgba(0,0,0,.26),inset 0 1px 0 rgba(255,255,255,.035);
+}
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:20px}
+.eyebrow{
+  font:700 10px/1 var(--mono);letter-spacing:.18em;color:var(--cyan);
+  text-transform:uppercase;margin-bottom:8px;
+}
+.panel-head p{font-size:13px;margin-top:6px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+/* Buttons & inputs */
+button,.file-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  background:var(--panel-2);color:var(--text);border:1px solid var(--line);
+  border-radius:9px;padding:8px 13px;cursor:pointer;font:600 13px/1.2 var(--sans);
+  transition:border-color .15s,background .15s,transform .15s,box-shadow .15s;
+  white-space:nowrap;
+}
+button:hover,.file-btn:hover{border-color:rgba(56,189,248,.65);background:#213042;transform:translateY(-1px)}
+button:active,.file-btn:active{transform:translateY(0)}
+button.primary{background:linear-gradient(180deg,#17965b,#0f7a48);border-color:#2ec97e;color:#f0fff7;box-shadow:0 4px 14px rgba(34,197,94,.18)}
+button.primary:hover{background:linear-gradient(180deg,#1eaa68,#128a51);border-color:#4ade80}
+button.danger{color:#ffb4b4;border-color:#7c3d3d;background:#2a1c20}
+button.danger:hover{border-color:#f87171;background:#3a2226}
+button:disabled{opacity:.42;cursor:not-allowed;transform:none}
+input,select,textarea{
+  background:#0d141d;color:var(--text);border:1px solid var(--line);
+  border-radius:9px;padding:10px 12px;font:inherit;width:100%;outline:none;
+  transition:border-color .15s,box-shadow .15s;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(56,189,248,.14)}
+textarea{min-height:78px;resize:vertical;line-height:1.6}
+label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px;font-weight:500}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.stat{
+  position:relative;overflow:hidden;
+  background:rgba(11,17,25,.62);border:1px solid var(--line-soft);
+  border-radius:12px;padding:14px 16px 13px;
+}
+.stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent,var(--slate))}
+.stat .stat-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stat strong{font:700 26px/1.15 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.stat .unit{font-size:12px;color:var(--faint);font-weight:500}
+.stat span{display:block;color:var(--muted);font-size:12px;margin-top:5px}
+.stat small{display:block;color:var(--faint);font:11px/1.4 var(--mono);margin-top:3px}
+.stat.confirmed{--accent:var(--green)}.stat.confirmed strong{color:#6ee7a8}
+.stat.pending{--accent:var(--amber)}.stat.pending strong{color:#fcd34d}
+.stat.unknown{--accent:var(--slate)}.stat.unknown strong{color:#b6c6d4}
+.stat.percent{--accent:var(--cyan)}.stat.percent strong{color:#7dd3fc}
+
+/* Coverage bar */
+.progress{
+  height:12px;border-radius:999px;overflow:hidden;display:flex;
+  background:#1e2936;border:1px solid var(--line-soft);
+}
+.progress>div{height:100%;transition:width .35s cubic-bezier(.2,.8,.2,1)}
+.progress .seg-confirmed{background:linear-gradient(90deg,#16a34a,#34d399)}
+.progress .seg-pending{background:linear-gradient(90deg,#d97706,#fbbf24)}
+.progress-meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;font:11.5px/1.4 var(--mono);color:var(--faint)}
+.progress-meta b{color:var(--muted);font-weight:600}
+
+/* Legend & filters */
+.legend-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:18px 0 14px}
+.legend{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.dot{width:11px;height:11px;border-radius:3px;display:inline-block;flex:none}
+.dot.confirmed{background:linear-gradient(145deg,#22c55e,#15803d);box-shadow:0 0 0 1px rgba(74,222,128,.35)}
+.dot.pending{background:linear-gradient(145deg,#f59e0b,#b45309)}
+.dot.mixed{background:linear-gradient(145deg,#fb923c,#c2410c)}
+.dot.unknown{background:#2b3a4a;box-shadow:0 0 0 1px #3d4f62}
+.legend b{font:600 11px var(--mono);color:var(--text);background:#1b2735;padding:1px 6px;border-radius:5px}
+.filters{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.filters .filter-label{font-size:12px;color:var(--faint);margin-right:2px}
+.filters button{padding:5px 10px;font-size:11.5px;border-radius:7px;color:var(--muted)}
+.filters button.active{background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.6);color:#bae6fd}
+
+/* 680-byte / 4-byte matrix */
+.map-scroll{overflow:auto;padding:4px 2px 10px;scrollbar-color:#34465a transparent}
+.map-shell{
+  display:grid;grid-template-columns:118px minmax(0,1fr);grid-template-rows:26px auto;
+  min-width:940px;gap:0;
+}
+.map-corner{
+  display:flex;align-items:center;justify-content:flex-end;padding-right:12px;
+  font:600 10px var(--mono);letter-spacing:.06em;color:var(--faint);
+}
+.col-axis{display:grid;grid-template-columns:repeat(17,minmax(0,1fr));gap:var(--gap);padding:0 0 8px 0}
+.col-axis span{
+  display:grid;place-items:center;font:600 10.5px var(--mono);color:var(--faint);
+  border-bottom:1px solid var(--line-soft);
+}
+.row-axis{display:grid;grid-template-rows:repeat(10,var(--cell-h));gap:var(--gap);padding-right:12px}
+.row-info{
+  display:flex;flex-direction:column;justify-content:center;gap:5px;padding-right:2px;
+  border-right:1px solid var(--line-soft);
+}
+.row-info .row-top{display:flex;align-items:baseline;justify-content:space-between;gap:4px}
+.row-info .row-id{font:700 10px var(--mono);color:var(--cyan);background:rgba(56,189,248,.10);padding:2px 5px;border-radius:4px}
+.row-info .row-range{font:600 10px var(--mono);color:var(--muted)}
+.row-info .row-mini{height:4px;border-radius:99px;background:#1e2936;overflow:hidden;display:flex}
+.row-info .row-mini i{display:block;height:100%}
+.row-info .row-pct{font:10px var(--mono);color:var(--faint)}
+.byte-map{display:grid;grid-template-columns:repeat(17,minmax(0,1fr));grid-template-rows:repeat(10,var(--cell-h));gap:var(--gap)}
+.byte{
+  position:relative;min-width:0;height:var(--cell-h);padding:5px 4px 8px;
+  border:1px solid var(--line);border-radius:8px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;
+  color:var(--text);text-align:center;
+  transition:transform .14s ease,box-shadow .14s ease,opacity .18s,filter .18s,border-color .14s;
+  animation:cellIn .28s ease backwards;
+}
+@keyframes cellIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.byte .off{font:700 11.5px/1.2 var(--mono);letter-spacing:.02em}
+.byte .lbl{font-size:9.5px;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.92}
+.byte .pips{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);display:flex;gap:2px}
+.byte .pips i{width:4px;height:4px;border-radius:1px;display:block;background:rgba(255,255,255,.28)}
+.byte.confirmed{
+  background:linear-gradient(150deg,#1c9c58 0%,#117a43 100%);
+  border-color:rgba(74,222,128,.45);color:#f2fff8;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+}
+.byte.confirmed .pips i{background:#d1fae5}
+.byte.pending{
+  background:linear-gradient(150deg,#d98a0b 0%,#a46006 100%);
+  border-color:rgba(251,191,36,.5);color:#241600;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22);
+}
+.byte.pending .pips i{background:#451f00}
+.byte.mixed{
+  background:linear-gradient(150deg,#e9681b 0%,#b5410b 100%);
+  border-color:rgba(251,146,60,.55);color:#fff7f0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16);
+}
+.byte.mixed .pips i{background:#ffedd5}
+.byte.unknown{background:#1b2634;border-color:#2c3b4d;color:#8ea3b6}
+.byte.unknown .pips i{background:#3a4b5e}
+.byte:hover{transform:translateY(-2px);z-index:3;box-shadow:0 8px 20px rgba(0,0,0,.45),0 0 0 1px rgba(125,211,252,.5)}
+.byte.selected{outline:2px solid #7dd3fc;outline-offset:1px;z-index:2;box-shadow:0 0 0 4px rgba(56,189,248,.18)}
+.byte.dimmed{opacity:.16;filter:saturate(.35)}
+.axis-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px;font:11px var(--mono);color:var(--faint)}
+.axis-foot b{color:var(--muted);font-weight:600}
+
+/* Distribution section */
+.distribution-head{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.donut{
+  width:112px;height:112px;border-radius:50%;flex:none;position:relative;
+  display:grid;place-items:center;
+  background:conic-gradient(var(--green) 0deg,var(--green) 0deg,#1e2936 0deg);
+  box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(0,0,0,.28);
+}
+.donut-hole{
+  width:78px;height:78px;border-radius:50%;background:#111923;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.4);
+}
+.donut-hole strong{font:700 17px/1.2 var(--mono);color:#7dd3fc}
+.donut-hole span{font-size:10px;color:var(--muted)}
+.dist-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:22px;align-items:start}
+.row-bars{display:grid;gap:10px}
+.row-bar{display:grid;grid-template-columns:128px minmax(0,1fr) 58px;align-items:center;gap:12px}
+.row-bar .rb-label{font:600 11px var(--mono);color:var(--muted);white-space:nowrap}
+.row-bar .rb-track{height:13px;border-radius:99px;background:#1c2735;overflow:hidden;display:flex;border:1px solid var(--line-soft)}
+.row-bar .rb-track i{display:block;height:100%;transition:width .3s ease}
+.row-bar .rb-track .c{background:linear-gradient(90deg,#16a34a,#34d399)}
+.row-bar .rb-track .p{background:linear-gradient(90deg,#d97706,#fbbf24)}
+.row-bar .rb-track .m{background:linear-gradient(90deg,#ea580c,#fb923c)}
+.row-bar .rb-pct{font:600 11px var(--mono);color:var(--faint);text-align:right}
+.block-dist{background:rgba(11,17,25,.55);border:1px solid var(--line-soft);border-radius:12px;padding:16px}
+.block-legend{display:grid;gap:9px}
+.block-item{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
+.block-item .bi-left{display:flex;align-items:center;gap:8px}
+.block-item strong{font:700 12px var(--mono);color:var(--text)}
+.stacked-bar{height:14px;border-radius:99px;overflow:hidden;display:flex;background:#1c2735;margin:14px 0 10px;border:1px solid var(--line-soft)}
+.stacked-bar i{display:block;height:100%;transition:width .3s ease}
+.small{font-size:12px;color:var(--faint)}
+
+/* Content grid: field list + editor */
+.content{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(320px,1fr);gap:18px}
+.table-wrap{overflow:auto;max-height:520px;scrollbar-color:#34465a transparent}
+.fields{width:100%;border-collapse:collapse;font-size:13px}
+.fields th{
+  position:sticky;top:0;z-index:1;background:#16212e;
+  color:var(--faint);font:600 11px var(--sans);letter-spacing:.04em;
+  text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);
+}
+.fields td{padding:10px 8px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+.fields tbody tr{cursor:pointer;transition:background .12s}
+.fields tbody tr:hover{background:rgba(56,189,248,.06)}
+.fields tbody tr.active{background:rgba(56,189,248,.11)}
+.fields .mono{font:12px var(--mono);color:#bcd0e0;white-space:nowrap}
+.fields .fname{font-weight:600;color:var(--text)}
+.fields button{padding:5px 10px;font-size:11.5px}
+.status{display:inline-block;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:600;white-space:nowrap}
+.status.confirmed{background:rgba(34,197,94,.16);color:#86efac;border:1px solid rgba(34,197,94,.3)}
+.status.pending{background:rgba(245,158,11,.16);color:#fcd34d;border:1px solid rgba(245,158,11,.3)}
+.detail-empty{color:var(--muted);padding:26px 14px;text-align:center;border:1px dashed var(--line);border-radius:12px;background:rgba(11,17,25,.4)}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.formgrid .wide{grid-column:1/-1}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+#notice{min-height:20px;color:#86efac;font-size:12px;margin-top:10px}
+#notice.error{color:#fca5a5}
+
+/* Notes */
+.notes p{font-size:13px;margin:7px 0;line-height:1.75}
+.notes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 28px}
+footer{color:var(--faint);font-size:12px;text-align:center;padding:4px 0 24px;position:relative;z-index:1}
+
+/* Tooltip */
+.tooltip{
+  position:fixed;z-index:50;pointer-events:none;max-width:300px;
+  background:#0c141e;border:1px solid rgba(56,189,248,.45);border-radius:10px;
+  padding:10px 12px;box-shadow:0 12px 30px rgba(0,0,0,.55);
+  font-size:12px;line-height:1.6;
+}
+.tooltip .tt-title{font:700 12px var(--mono);color:#7dd3fc;margin-bottom:4px}
+.tooltip .tt-status{font-weight:600}
+.tooltip .tt-pips{display:flex;gap:5px;margin-top:6px}
+.tooltip .tt-pips span{font:10px var(--mono);padding:2px 6px;border-radius:5px}
+.tt-pips .s-confirmed{background:rgba(34,197,94,.18);color:#86efac}
+.tt-pips .s-pending{background:rgba(245,158,11,.18);color:#fcd34d}
+.tt-pips .s-unknown{background:#243344;color:#9fb3c5}
+
+/* Byte calculator */
+.btn-sample{font:600 11px var(--mono);padding:6px 9px;border-radius:7px;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.35);color:#bae6fd;cursor:pointer;transition:background .15s,border-color .15s}
+.btn-sample:hover{background:rgba(56,189,248,.22);border-color:var(--cyan)}
+.calc-input-row{margin-bottom:18px}
+.calc-label{display:block;color:var(--muted);font-size:12px;margin:0 0 8px;font-weight:500}
+.calc-input-wrap{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+.calc-input-wrap input{flex:1;min-width:220px;font:700 20px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;padding:12px 16px}
+.calc-status{font-size:12px;color:var(--cyan);margin-top:8px;min-height:18px;font-family:var(--mono)}
+.calc-status.err{color:#fca5a5}
+.calc-results{display:grid;gap:14px}
+.calc-group{background:rgba(11,17,25,.55);border:1px solid var(--line-soft);border-radius:12px;padding:14px 16px}
+.calc-group h3{color:var(--cyan);margin:0 0 12px;font-size:13px;font-weight:600}
+.calc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.calc-card{background:#151f2b;border:1px solid var(--line);border-radius:9px;padding:10px 12px;min-width:0}
+.calc-card .cc-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:var(--muted)}
+.calc-card .cc-order{font:700 10px var(--mono);padding:2px 6px;border-radius:4px;background:#223042;color:#bcd6e6;white-space:nowrap}
+.calc-card .cc-val{font:700 14.5px/1.4 var(--mono);color:var(--text);margin-top:6px;word-break:break-all;font-variant-numeric:tabular-nums}
+.calc-card .cc-note{font-size:10.5px;color:var(--faint);margin-top:4px;line-height:1.45}
+.calc-card.accent .cc-val{color:#7dd3fc}
+.calc-card.good .cc-val{color:#6ee7a8}
+.calc-card.warn .cc-val{color:#fcd34d}
+.byte-strip{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.byte-chip{background:#1b2735;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:600 12px var(--mono);color:#bcd6e6}
+.byte-chip b{color:var(--cyan);font-weight:700}
+/* Reverse converter */
+.rev-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.rev-tab{font:600 12px/1 var(--mono);padding:8px 12px;border-radius:8px;background:#1b2735;border:1px solid var(--line);color:var(--muted);cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.rev-tab:hover{border-color:rgba(56,189,248,.6);color:var(--text)}
+.rev-tab.active{background:rgba(56,189,248,.14);border-color:var(--cyan);color:#bae6fd}
+.rev-hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-bottom:14px}
+.rev-hero-card{background:linear-gradient(180deg,#172434,#121c28);border:1px solid rgba(56,189,248,.35);border-radius:10px;padding:12px 14px}
+.rev-hero-card.be{border-color:rgba(245,158,11,.32);background:linear-gradient(180deg,#211f1a,#171a20)}
+.rev-hero-card .cc-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:var(--muted)}
+.rev-hero-card .rev-bytes{font:700 19px/1.5 var(--mono);letter-spacing:.06em;color:#7dd3fc;margin-top:8px;word-break:break-all;font-variant-numeric:tabular-nums}
+.rev-hero-card.be .rev-bytes{color:#fcd34d}
+.rev-hero-card .cc-note{font-size:10.5px;color:var(--faint);margin-top:5px}
+.rev-hero-card .rev-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.rev-hero-card .rev-actions button{padding:5px 9px;font-size:11.5px}
+.rev-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.rev-item{background:#151f2b;border:1px solid var(--line);border-radius:9px;padding:10px 12px;min-width:0}
+.rev-item .cc-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:var(--muted)}
+.rev-item .cc-order{font:700 10px var(--mono);padding:2px 6px;border-radius:4px;background:#223042;color:#bcd6e6;white-space:nowrap}
+.rev-item .rev-hex{font:700 13.5px/1.5 var(--mono);color:var(--text);margin-top:6px;word-break:break-all;font-variant-numeric:tabular-nums}
+.rev-item .rev-hex em{font-style:normal;color:var(--cyan)}
+.rev-item .rev-hex i{font-style:normal;color:#fcd34d}
+.rev-item .cc-note{font-size:10.5px;color:var(--faint);margin-top:4px;line-height:1.45}
+.rev-item.good .rev-hex em{color:#6ee7a8}
+.rev-item.accent .rev-hex em{color:#7dd3fc}
+.rev-item.warn .rev-hex em{color:#fcd34d}
+.rev-bitstr{font:600 11px/1.6 var(--mono);color:#bcd6e6;letter-spacing:.04em;word-break:break-all;margin-top:5px}
+/* Live dump parser */
+#dumpHex{min-height:96px;font:600 12px/1.6 var(--mono);letter-spacing:.04em;word-break:break-all}
+.dump-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.dump-stat{background:#151f2b;border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+.dump-stat .ds-k{font-size:11px;color:var(--muted)}
+.dump-stat .ds-v{font:700 14px/1.5 var(--mono);color:#7dd3fc;margin-top:4px;word-break:break-all}
+.dump-table-wrap{overflow:auto;max-height:480px;scrollbar-color:#34465a transparent;border:1px solid var(--line);border-radius:10px}
+.dump-table{width:100%;border-collapse:collapse;font:12px/1.5 var(--mono)}
+.dump-table th{position:sticky;top:0;z-index:1;background:#1a2634;color:#bcd6e6;text-align:left;padding:9px 10px;font-weight:600;border-bottom:1px solid var(--line);white-space:nowrap}
+.dump-table td{padding:7px 10px;border-bottom:1px solid var(--line-soft);color:#c9d8e5;white-space:nowrap}
+.dump-table tr:hover td{background:rgba(56,189,248,.06)}
+.dump-table tr.hit td{background:rgba(34,197,94,.06)}
+.dump-table tr.hit td:first-child{box-shadow:inset 3px 0 0 var(--green)}
+.dump-table .v-good{color:#6ee7a8}
+.dump-table .v-accent{color:#7dd3fc}
+.dump-table .v-warn{color:#fcd34d}
+.dump-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.dump-tools button{padding:6px 11px;font-size:12px}
+@media(max-width:1100px){.content,.dist-grid{grid-template-columns:1fr}}
+@media(max-width:760px){
+  .calc-input-wrap input{font-size:16px;letter-spacing:.06em}
+  .container{padding:0 14px}
+  .panel{padding:16px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .row-bar{grid-template-columns:110px minmax(0,1fr) 48px;gap:8px}
+  .formgrid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="container topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8M8 12h8M8 16h3M14 16h2"/><path d="M4 9H1M4 15H1M20 9h3M20 15h3"/></svg>
+      </div>
+      <div>
+        <h1>ACD Memory Explorer</h1>
+        <p>680 字节结构研究面板 · 每 4 字节（DWORD）分布图 · 本地独立版</p>
+      </div>
+    </div>
+    <div class="chips">
+      <span class="chip">地址 <b>0x000 – 0x2A7</b></span>
+      <span class="chip">680 B / <b>170</b> 格</span>
+      <span class="chip">每格 <b>4 B</b> · 10 × 17</span>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <section class="panel" aria-labelledby="mapTitle">
+    <div class="panel-head">
+      <div>
+        <div class="eyebrow">MEMORY MAP · 4-BYTE GRID</div>
+        <h2 id="mapTitle">680 字节 · 每 4 字节分布图</h2>
+        <p>共 170 个 4 字节块，按 10 行 × 17 列排列；每格底部的 4 个小点依次代表该块内的 4 个字节状态。点击格子可查看或登记字段。</p>
+      </div>
+      <div class="toolbar">
+        <button id="exportBtn" type="button">导出 JSON</button>
+        <label class="file-btn" style="margin:0">导入 JSON<input id="importFile" type="file" accept=".json,application/json" hidden></label>
+        <button id="resetBtn" class="danger" type="button">恢复初始基线</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat confirmed"><div class="stat-top"><strong id="knownCount">64 / 680</strong><span class="unit">B</span></div><span>已确认字节</span><small id="knownBlocks">16 个完整 DWORD 块</small></div>
+      <div class="stat pending"><div class="stat-top"><strong id="pendingCount">0 B</strong></div><span>待验证 / 假设字节</span><small id="pendingBlocks">0 个待测块</small></div>
+      <div class="stat unknown"><div class="stat-top"><strong id="unknownCount">616 B</strong></div><span>未识别字节</span><small id="unknownBlocks">154 个空白块</small></div>
+      <div class="stat percent"><div class="stat-top"><strong id="percent">9.41%</strong></div><span>已确认识别率</span><small id="blockCoverage">16 / 170 块已解析</small></div>
+    </div>
+
+    <div class="progress" role="progressbar" aria-label="字节状态覆盖" aria-valuemin="0" aria-valuemax="100" aria-valuenow="9.41" id="progressBar">
+      <div id="progressConfirmed" class="seg-confirmed" style="width:9.4118%"></div>
+      <div id="progressPending" class="seg-pending" style="width:0%"></div>
+    </div>
+    <div class="progress-meta">
+      <span>绿色已确认 <b id="metaConfirmed">9.41%</b></span>
+      <span>黄色待验证 <b id="metaPending">0.00%</b></span>
+      <span>灰色未识别 <b id="metaUnknown">90.59%</b></span>
+    </div>
+
+    <div class="legend-row">
+      <div class="legend">
+        <span><i class="dot confirmed"></i>4 字节全部已确认 <b id="legConfirmed">16</b></span>
+        <span><i class="dot pending"></i>4 字节全部待验证 <b id="legPending">0</b></span>
+        <span><i class="dot mixed"></i>混合状态 <b id="legMixed">0</b></span>
+        <span><i class="dot unknown"></i>4 字节全部未知 <b id="legUnknown">154</b></span>
+      </div>
+      <div class="filters" id="filters">
+        <span class="filter-label">高亮筛选</span>
+        <button type="button" data-filter="all" class="active">全部</button>
+        <button type="button" data-filter="confirmed">已确认</button>
+        <button type="button" data-filter="pending">待验证</button>
+        <button type="button" data-filter="mixed">混合</button>
+        <button type="button" data-filter="unknown">未知</button>
+      </div>
+    </div>
+
+    <div class="map-scroll">
+      <div class="map-shell">
+        <div class="map-corner">行 \ 列</div>
+        <div class="col-axis" id="colAxis" aria-hidden="true"></div>
+        <div class="row-axis" id="rowAxis" aria-hidden="true"></div>
+        <div class="byte-map" id="byteMap" role="grid" aria-label="680 字节每 4 字节分布图，共 170 个块"></div>
+      </div>
+    </div>
+    <div class="axis-foot">
+      <span>起点 <b>0x000</b></span>
+      <span>列方向：每行 17 格 × 4 B = 68 B · 行方向：10 行 × 68 B = 680 B</span>
+      <span>终点 <b>0x2A7</b></span>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="distTitle">
+    <div class="panel-head distribution-head">
+      <div>
+        <div class="eyebrow">DISTRIBUTION</div>
+        <h2 id="distTitle">区段分布与状态构成</h2>
+        <p>左侧按 10 个 68 字节区段展示识别覆盖；右侧按 170 个 4 字节块统计的状态构成。</p>
+      </div>
+      <div class="donut" id="donut" role="img" aria-label="字节状态占比环形图">
+        <div class="donut-hole"><strong id="donutPercent">9.41%</strong><span>已确认</span></div>
+      </div>
+    </div>
+    <div class="dist-grid">
+      <div class="row-bars" id="rowBars"></div>
+      <div class="block-dist">
+        <h3>4 字节块状态构成（共 170 格）</h3>
+        <div class="block-legend" id="blockLegend"></div>
+        <div class="stacked-bar" id="blockStack"></div>
+        <p class="small">混合状态表示同一 4 字节块内同时存在两种状态；只有“已确认”计入绿色识别率。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="calcTitle">
+    <div class="panel-head">
+      <div>
+        <div class="eyebrow">BYTE CALCULATOR</div>
+        <h2 id="calcTitle">内存字节全方式换算器</h2>
+        <p>输入 8 位十六进制原始字符（内存低地址 → 高地址），自动列出小端 / 大端的 8、16、32 位整数与浮点数、位视图、字符编码；大数值自动采用科学计数法。支持 16 位输入以拆解 64 位地址。</p>
+      </div>
+      <div class="chips" id="calcSamples">
+        <button type="button" class="btn-sample" data-hex="3870AA7C">3870AA7C</button>
+        <button type="button" class="btn-sample" data-hex="F67F0000">F67F0000</button>
+        <button type="button" class="btn-sample" data-hex="00080002">00080002</button>
+        <button type="button" class="btn-sample" data-hex="3870AA7CF67F0000">8 字节合并</button>
+      </div>
+    </div>
+    <div class="calc-input-row">
+      <label for="hexInput" class="calc-label">原始十六进制（1–16 位即可，自动左补零到 8 位；支持 0x 前缀与空格）</label>
+      <div class="calc-input-wrap">
+        <input id="hexInput" type="text" value="3870AA7C" spellcheck="false" autocomplete="off" placeholder="例如 3870AA7C">
+        <button type="button" id="calcCopyBtn">复制全部结果</button>
+      </div>
+      <div id="calcStatus" class="calc-status" role="status"></div>
+    </div>
+    <div id="calcResults" class="calc-results"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="revTitle">
+    <div class="panel-head">
+      <div>
+        <div class="eyebrow">REVERSE CONVERTER</div>
+        <h2 id="revTitle">逆向换算器 · 数值 → 内存原始字节</h2>
+        <p>把正向换算得到的任意数值（十进制 / 0x 十六进制 / 浮点数 / 文本）反推成应写入内存的原始字节序列，小端与大端并列对照，覆盖 8 / 16 / 32 / 64 位整数与 float16 / float32 / float64、位视图及文本编码。正向按小端读出的结果取 LE 列写回，按大端读出的结果取 BE 列写回。</p>
+      </div>
+      <div class="chips" id="revSamples">
+        <button type="button" class="btn-sample" data-val="524290">524290 (0x00080002)</button>
+        <button type="button" class="btn-sample" data-val="2091544632">2091544632</button>
+        <button type="button" class="btn-sample" data-val="0.0000573792">0.0000573792</button>
+        <button type="button" class="btn-sample" data-val="140696630227000">0x00007FF67CAA7038</button>
+        <button type="button" class="btn-sample" data-val="-10">-10</button>
+      </div>
+    </div>
+    <div class="calc-input-row">
+      <label for="revInput" class="rev-label">输入数值（十进制整数、0x 十六进制、小数 / 科学计数法，或直接输入文本）</label>
+      <div class="calc-input-wrap">
+        <input id="revInput" type="text" value="524290" spellcheck="false" autocomplete="off" placeholder="例如 524290、0x00080002、0.0000573792">
+        <button type="button" id="revCopyBtn">复制全部结果</button>
+      </div>
+      <div id="revStatus" class="calc-status" role="status"></div>
+      <div class="rev-tabs" id="revTabs" style="margin-top:12px">
+        <button type="button" class="rev-tab active" data-mode="auto">自动推荐宽度</button>
+        <button type="button" class="rev-tab" data-mode="u8">uint8 (1 B)</button>
+        <button type="button" class="rev-tab" data-mode="i8">int8 (1 B)</button>
+        <button type="button" class="rev-tab" data-mode="u16">uint16 (2 B)</button>
+        <button type="button" class="rev-tab" data-mode="i16">int16 (2 B)</button>
+        <button type="button" class="rev-tab" data-mode="f16">float16 (2 B)</button>
+        <button type="button" class="rev-tab" data-mode="u32">uint32 (4 B)</button>
+        <button type="button" class="rev-tab" data-mode="i32">int32 (4 B)</button>
+        <button type="button" class="rev-tab" data-mode="f32">float32 (4 B)</button>
+        <button type="button" class="rev-tab" data-mode="u64">uint64 (8 B)</button>
+        <button type="button" class="rev-tab" data-mode="i64">int64 (8 B)</button>
+        <button type="button" class="rev-tab" data-mode="f64">float64 (8 B)</button>
+        <button type="button" class="rev-tab" data-mode="text">文本编码</button>
+      </div>
+    </div>
+    <div id="revResults" class="calc-results"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="dumpTitle">
+    <div class="panel-head">
+      <div>
+        <div class="eyebrow">LIVE DUMP PARSER</div>
+        <h2 id="dumpTitle">680 字节实测串 · 分段正算</h2>
+        <p>粘贴从起始地址连续 dump 的十六进制原始字节，自动按 170 个 DWORD（每 4 字节）分组，套用左侧字段清单解出实际值，并扫描跨 DWORD 边界的 64 位指针。</p>
+      </div>
+      <div class="chips">
+        <button type="button" id="dumpLoadSample">载入本次实测数据</button>
+        <button type="button" id="dumpCopyTable">复制对照表</button>
+      </div>
+    </div>
+    <div class="calc-input-row">
+      <label for="dumpBase" class="calc-label">对象起始地址（十六进制或十进制）</label>
+      <div class="calc-input-wrap">
+        <input id="dumpBase" type="text" value="0x22E59CA40A0" spellcheck="false" autocomplete="off" style="max-width:320px;font-family:var(--mono);font-weight:700">
+      </div>
+      <label for="dumpHex" class="calc-label">原始十六进制串（680 字节 = 1360 位，支持 0x / 空格 / 换行 / 逗号）</label>
+      <textarea id="dumpHex" spellcheck="false" placeholder="粘贴 1360 位十六进制字符…"></textarea>
+      <div id="dumpStatus" class="calc-status" role="status"></div>
+    </div>
+    <div id="dumpResults" class="calc-results"></div>
+  </section>
+
+  <div class="content">
+    <section class="panel">
+      <div class="panel-head" style="margin-bottom:12px">
+        <div><div class="eyebrow">FIELD LIST</div><h2>字段清单</h2></div>
+        <button class="primary" id="newBtn" type="button">＋ 添加字段</button>
+      </div>
+      <div class="table-wrap">
+        <table class="fields"><thead><tr><th>状态</th><th>字段</th><th>偏移范围</th><th>长度</th><th></th></tr></thead><tbody id="fieldRows"></tbody></table>
+      </div>
+      <p class="small" style="margin-top:12px">点击字段可定位并编辑。布局按 4 字节分组；字段若不足或超过 4 字节，会覆盖相应多个格子。仅“已确认”字节计入识别率。</p>
+    </section>
+
+    <section class="panel">
+      <div class="eyebrow">INSPECTOR</div>
+      <h2 id="editorTitle">字段详情</h2>
+      <div id="emptyDetail" class="detail-empty" style="margin-top:14px">点击内存图中的字节或左侧字段，查看详情。也可以添加新字段。</div>
+      <form id="fieldForm" hidden>
+        <div class="formgrid">
+          <div class="wide"><label for="fName">字段名称</label><input id="fName" required maxlength="80" placeholder="例如：Actor_SNO"></div>
+          <div><label for="fStart">起始偏移（十进制或 0x）</label><input id="fStart" required placeholder="例如：0x050"></div>
+          <div><label for="fLength">长度（字节）</label><input id="fLength" type="number" min="1" max="680" required></div>
+          <div><label for="fStatus">识别状态</label><select id="fStatus"><option value="confirmed">已确认（绿色）</option><option value="pending">待验证 / 假设（黄色）</option></select></div>
+          <div><label for="fType">数据类型 / 格式</label><input id="fType" placeholder="例如：uint32 / 3 × float"></div>
+          <div class="wide"><label for="fDescription">含义与说明</label><textarea id="fDescription" placeholder="记录字段含义、证据、样本条件和注意事项"></textarea></div>
+          <div class="wide"><label for="fEvidence">验证依据 / 样本</label><textarea id="fEvidence" placeholder="记录如何确认、哪些样本支持，避免把推测写成结论"></textarea></div>
+        </div>
+        <div class="actions">
+          <button class="primary" type="submit">保存字段</button>
+          <button type="button" id="cancelBtn">取消</button>
+          <button type="button" class="danger" id="deleteBtn">删除字段</button>
+        </div>
+      </form>
+      <div id="notice" role="status"></div>
+    </section>
+  </div>
+
+  <section class="panel notes">
+    <div class="eyebrow">METHODOLOGY</div>
+    <h2>研究记录约定</h2>
+    <div class="notes-grid">
+      <p>1. 只有有证据支持的字段设为“已确认”；尚未证实的结构设为“待验证 / 假设”。</p>
+      <p>2. 按字段覆盖的字节数统计；字段范围不能超出 0x000–0x2A7，也不能彼此重叠。</p>
+      <p>3. 数据自动保存在当前浏览器本地存储中。定期导出 JSON 备份；清除浏览器数据或换浏览器前请先导出。</p>
+      <p>4. 内存图固定按 4 字节分组，共 170 格。格子主色由 4 个字节的整体状态决定，底部 4 个小点逐个显示字节状态；跨状态块以橙色提示。</p>
+      <p>5. 初始基线仅录入已有依据的 64 个已确认字节；没有证据的字节不会被预先标为已识别。</p>
+    </div>
+  </section>
+  <footer>ACD Memory Explorer · 本地运行，无需服务器或网络连接 · 680 B / 170 DWORD</footer>
+</main>
+
+<div class="tooltip" id="tooltip" hidden></div>
+
+<script>
+(() => {
+  "use strict";
+  const TOTAL = 680, BLOCK = 4, COLS = 17, ROWS = 10, KEY = "acd-memory-explorer-v1";
+  const baseline = [
+    {id:"acd_id",name:"ACD_ID",start:0x008,length:4,status:"confirmed",type:"uint32",description:"ACD 对象标识。",evidence:"既有研究记录：偏移 0x008，长度 4 字节。"},
+    {id:"ractor_id",name:"RActor_ID",start:0x014,length:4,status:"confirmed",type:"uint32",description:"关联的 RActor 标识。",evidence:"既有研究记录：偏移 0x014，长度 4 字节。"},
+    {id:"actor_sno",name:"Actor_SNO",start:0x050,length:4,status:"confirmed",type:"uint32",description:"Actor 对应的 SNO。",evidence:"既有研究记录：偏移 0x050，长度 4 字节。"},
+    {id:"position",name:"Position XYZ",start:0x07C,length:12,status:"confirmed",type:"3 × float32",description:"三个坐标分量（X、Y、Z）。",evidence:"既有研究记录：偏移 0x07C，连续 12 字节。"},
+    ...Array.from({length:8},(_,i)=>({id:"affix_sno_"+(i+1),name:"Affix "+(i+1)+" SNO",start:0x0F8+i*0x18,length:4,status:"confirmed",type:"uint32",description:"第 "+(i+1)+" 个词缀槽位开头的 Affix SNO。槽位总长 24 字节，剩余 20 字节尚未解析。",evidence:"已识别槽位边界：每槽 0x18 字节；此字段为槽位起始的 4 字节 SNO。"})),
+    {id:"attributes_address",name:"AttributesAddress",start:0x2A0,length:8,status:"confirmed",type:"8-byte address / pointer",description:"属性数据地址指针。",evidence:"既有研究记录：偏移 0x2A0，长度 8 字节。"}
+  ];
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const $ = id => document.getElementById(id);
+  const hex = n => "0x" + n.toString(16).toUpperCase().padStart(3,"0");
+  const hex2 = n => n.toString(16).toUpperCase().padStart(2,"0");
+  const STATUS_LABEL = {confirmed:"已确认",pending:"待验证",mixed:"混合状态",unknown:"未知"};
+
+  let fields = load();
+  let selectedId = null, selectedByte = null, activeFilter = "all";
+
+  function load(){
+    try {
+      const raw = localStorage.getItem(KEY);
+      if(raw){ const parsed = JSON.parse(raw); if(parsed.version===1 && Array.isArray(parsed.fields)) return parsed.fields; }
+    } catch(e){}
+    return clone(baseline);
+  }
+  function persist(){ localStorage.setItem(KEY, JSON.stringify({version:1,totalBytes:TOTAL,fields},null,2)); }
+  function coverage(){
+    const states = Array(TOTAL).fill("unknown");
+    for(const f of fields) for(let i=f.start;i<f.start+f.length;i++) if(i>=0&&i<TOTAL) states[i]=f.status;
+    return states;
+  }
+  function counts(){
+    const s = coverage();
+    return {
+      confirmed:s.filter(x=>x==="confirmed").length,
+      pending:s.filter(x=>x==="pending").length,
+      unknown:s.filter(x=>x==="unknown").length
+    };
+  }
+  function blockState(states,i){
+    const part = states.slice(i,i+BLOCK);
+    const state = part.every(x=>x==="confirmed") ? "confirmed"
+                : part.every(x=>x==="unknown") ? "unknown"
+                : part.every(x=>x==="pending") ? "pending" : "mixed";
+    return {state,part};
+  }
+  function buildAxes(){
+    const col = $("colAxis"), row = $("rowAxis");
+    col.innerHTML=""; row.innerHTML="";
+    for(let c=0;c<COLS;c++){
+      const s=document.createElement("span"); s.textContent="+"+hex2(c*BLOCK); col.appendChild(s);
+    }
+    for(let r=0;r<ROWS;r++){
+      const start=r*COLS*BLOCK, end=start+COLS*BLOCK-1;
+      const d=document.createElement("div"); d.className="row-info";
+      d.innerHTML='<div class="row-top"><span class="row-id">R'+String(r+1).padStart(2,"0")+'</span><span class="row-range">'+hex(start)+'–'+hex(end)+'</span></div>'
+                +'<div class="row-mini" data-row="'+r+'"></div>'
+                +'<div class="row-pct" data-row-pct="'+r+'">0%</div>';
+      row.appendChild(d);
+    }
+  }
+  function applyFilter(){
+    const map=$("byteMap");
+    for(const b of map.children) b.classList.toggle("dimmed", activeFilter!=="all" && b.dataset.state!==activeFilter);
+  }
+  function setNotice(msg,isError){ const n=$("notice"); n.textContent=msg; n.classList.toggle("error",!!isError); }
+  function pct(n){ return (n/TOTAL*100).toFixed(2)+"%"; }
+
+  function render(){
+    const s = coverage(), c = counts(), map = $("byteMap");
+    map.innerHTML="";
+    const blockCounts = {confirmed:0,pending:0,mixed:0,unknown:0};
+    const rowData = Array.from({length:ROWS},()=>({confirmed:0,pending:0,unknown:0}));
+
+    for(let i=0;i<TOTAL;i+=BLOCK){
+      const {state,part} = blockState(s,i);
+      blockCounts[state]++;
+      const r = Math.floor(i/BLOCK/COLS);
+      for(const st of part) rowData[r][st]++;
+      const f = fields.find(x=>i>=x.start && i<x.start+x.length);
+      const end = i+BLOCK-1;
+      const b = document.createElement("button");
+      b.type="button";
+      b.className="byte "+state+(selectedByte!==null&&selectedByte>=i&&selectedByte<i+BLOCK?" selected":"");
+      b.dataset.state=state; b.dataset.start=i;
+      b.style.animationDelay=Math.min(i/BLOCK*1.2,180)+"ms";
+      b.title=hex(i)+"–"+hex(end)+" · "+STATUS_LABEL[state]+(f?" · "+f.name:" · 尚无字段");
+      b.setAttribute("aria-label",b.title);
+
+      const off=document.createElement("span"); off.className="off"; off.textContent=hex(i).slice(2);
+      const lbl=document.createElement("span"); lbl.className="lbl"; lbl.textContent=f?f.name:"";
+      const pips=document.createElement("span"); pips.className="pips";
+      part.forEach(st=>{ const p=document.createElement("i"); p.title=STATUS_LABEL[st]; pips.appendChild(p); });
+      b.append(off,lbl,pips);
+      map.appendChild(b);
+    }
+    applyFilter();
+
+    // Row axis mini coverage bars + distribution bars
+    const bars=$("rowBars"); bars.innerHTML="";
+    rowData.forEach((rd,r)=>{
+      const start=r*COLS*BLOCK, end=start+COLS*BLOCK-1;
+      const mini=document.querySelector('.row-mini[data-row="'+r+'"]');
+      const rp=document.querySelector('.row-pct[data-row-pct="'+r+'"]');
+      const cf=rd.confirmed/68*100, pe=rd.pending/68*100, un=rd.unknown/68*100;
+      mini.innerHTML='<i style="width:'+cf+'%;background:#34d399"></i><i style="width:'+pe+'%;background:#fbbf24"></i><i style="width:'+un+'%;background:#2b3a4a"></i>';
+      rp.textContent=cf.toFixed(0)+"%";
+
+      const bar=document.createElement("div"); bar.className="row-bar";
+      bar.innerHTML='<span class="rb-label">R'+String(r+1).padStart(2,"0")+' · '+hex(start)+'–'+hex(end)+'</span>'
+        +'<div class="rb-track"><i class="c" style="width:'+cf+'%"></i><i class="p" style="width:'+pe+'%"></i></div>'
+        +'<span class="rb-pct">'+cf.toFixed(1)+'%</span>';
+      bars.appendChild(bar);
+    });
+
+    // Stats & progress
+    $("knownCount").textContent=c.confirmed+" / "+TOTAL;
+    $("pendingCount").textContent=c.pending+" B";
+    $("unknownCount").textContent=c.unknown+" B";
+    $("percent").textContent=pct(c.confirmed);
+    $("knownBlocks").textContent=blockCounts.confirmed+" 个完整 DWORD 块";
+    $("pendingBlocks").textContent=blockCounts.pending+" 个待测块";
+    $("unknownBlocks").textContent=blockCounts.unknown+" 个空白块";
+    $("blockCoverage").textContent=blockCounts.confirmed+" / "+(TOTAL/BLOCK)+" 块已解析";
+    $("progressConfirmed").style.width=pct(c.confirmed);
+    $("progressPending").style.width=pct(c.pending);
+    $("progressBar").setAttribute("aria-valuenow",(c.confirmed/TOTAL*100).toFixed(2));
+    $("metaConfirmed").textContent=pct(c.confirmed);
+    $("metaPending").textContent=pct(c.pending);
+    $("metaUnknown").textContent=pct(c.unknown);
+    $("legConfirmed").textContent=blockCounts.confirmed;
+    $("legPending").textContent=blockCounts.pending;
+    $("legMixed").textContent=blockCounts.mixed;
+    $("legUnknown").textContent=blockCounts.unknown;
+
+    // Donut
+    const deg = k => (c[k]/TOTAL*360).toFixed(3);
+    const gC=deg("confirmed"), gP=deg("pending");
+    $("donut").style.background="conic-gradient("
+      +"var(--green) 0deg "+gC+"deg,"
+      +"var(--amber) "+gC+"deg "+(+gC+ +gP)+"deg,"
+      +"#263546 "+(+gC+ +gP)+"deg 360deg)";
+    $("donutPercent").textContent=pct(c.confirmed);
+
+    // Block composition
+    const bkeys=[["confirmed","4B 全部已确认","#22c55e"],["pending","4B 全部待验证","#f59e0b"],["mixed","混合状态","#f97316"],["unknown","4B 全部未知","#334155"]];
+    const bl=$("blockLegend"), bs=$("blockStack");
+    bl.innerHTML=""; bs.innerHTML="";
+    bkeys.forEach(([key,label,color])=>{
+      const row=document.createElement("div"); row.className="block-item";
+      row.innerHTML='<span class="bi-left"><i class="dot '+key+'"></i>'+label+'</span><strong>'+blockCounts[key]+' 格 · '+(blockCounts[key]/17*100).toFixed(1)+'%</strong>';
+      bl.appendChild(row);
+      const seg=document.createElement("i");
+      seg.style.width=(blockCounts[key]/17*100)+"%"; seg.style.background=color;
+      bs.appendChild(seg);
+    });
+
+    // Field rows
+    const rows=$("fieldRows"); rows.innerHTML="";
+    [...fields].sort((a,b)=>a.start-b.start).forEach(f=>{
+      const tr=document.createElement("tr");
+      if(f.id===selectedId) tr.classList.add("active");
+      const status=document.createElement("span");
+      status.className="status "+f.status;
+      status.textContent=f.status==="confirmed"?"已确认":"待验证";
+      const cells=[status];
+      const name=document.createElement("span"); name.className="fname"; name.textContent=f.name; cells.push(name);
+      cells.push(hex(f.start)+"–"+hex(f.start+f.length-1));
+      cells.push(f.length+" B");
+      cells.forEach((v,idx)=>{
+        const td=document.createElement("td");
+        if(idx===0) td.appendChild(v);
+        else if(idx===2||idx===3){ td.className="mono"; td.textContent=v; }
+        else td.appendChild(v);
+        tr.appendChild(td);
+      });
+      const td=document.createElement("td"),btn=document.createElement("button");
+      btn.type="button"; btn.textContent="编辑"; btn.addEventListener("click",()=>editField(f.id));
+      td.appendChild(btn); tr.appendChild(td);
+      tr.addEventListener("click",e=>{ if(e.target.tagName!=="BUTTON") editField(f.id); });
+      rows.appendChild(tr);
+    });
+    if(selectedId && !fields.some(f=>f.id===selectedId)) selectedId=null;
+  }
+
+  function selectByte(i){
+    selectedByte=i;
+    const f=fields.find(x=>i>=x.start&&i<x.start+x.length);
+    if(f){ editField(f.id); setNotice("当前选中 4 字节块："+hex(i)+"–"+hex(Math.min(i+3,TOTAL-1))+"；所属字段："+f.name+"（"+hex(f.start)+"–"+hex(f.start+f.length-1)+"）。"); }
+    else { selectedId=null; showEmpty("当前选中 4 字节块："+hex(i)+"–"+hex(Math.min(i+3,TOTAL-1))+"（十进制 "+i+"–"+Math.min(i+3,TOTAL-1)+"）。这 4 个字节目前没有登记字段，可点击“添加字段”登记。"); render(); }
+  }
+  function showEmpty(msg){
+    $("fieldForm").hidden=true; $("emptyDetail").hidden=false; $("emptyDetail").textContent=msg;
+    $("editorTitle").textContent="字节详情"; $("deleteBtn").hidden=true;
+  }
+  function editField(id){
+    const f=fields.find(x=>x.id===id); if(!f)return;
+    selectedId=id; selectedByte=f.start;
+    $("editorTitle").textContent="编辑字段"; $("emptyDetail").hidden=true; $("fieldForm").hidden=false; $("deleteBtn").hidden=false;
+    $("fName").value=f.name; $("fStart").value=hex(f.start); $("fLength").value=f.length;
+    $("fStatus").value=f.status; $("fType").value=f.type||""; $("fDescription").value=f.description||""; $("fEvidence").value=f.evidence||"";
+    setNotice("字段范围："+hex(f.start)+"–"+hex(f.start+f.length-1)); render();
+  }
+  function newField(){
+    selectedId=null; $("editorTitle").textContent="添加字段"; $("emptyDetail").hidden=true; $("fieldForm").hidden=false; $("deleteBtn").hidden=true;
+    $("fieldForm").reset(); $("fStart").value=selectedByte!==null?hex(selectedByte):"0x000"; $("fLength").value=4; $("fStatus").value="pending";
+    setNotice("新字段默认设为待验证，确认有证据后再改为已确认。");
+  }
+  function parseOffset(v){
+    const t=String(v).trim();
+    if(/^0x[0-9a-f]+$/i.test(t)) return parseInt(t,16);
+    if(/^\d+$/.test(t)) return Number(t);
+    return NaN;
+  }
+  $("fieldForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    const start=parseOffset($("fStart").value), length=Number($("fLength").value), end=start+length;
+    if(!Number.isInteger(start)||start<0||!Number.isInteger(length)||length<1||end>TOTAL){
+      setNotice("范围无效：必须位于 0x000–0x2A7，长度至少 1 字节。",true); return;
+    }
+    const conflict=fields.find(f=>f.id!==selectedId&&start<f.start+f.length&&end>f.start);
+    if(conflict){ setNotice("与字段“"+conflict.name+"”重叠（"+hex(conflict.start)+"–"+hex(conflict.start+conflict.length-1)+"），请先解决重叠。",true); return; }
+    const obj={id:selectedId||("field_"+Date.now()),name:$("fName").value.trim(),start,length,status:$("fStatus").value,
+      type:$("fType").value.trim(),description:$("fDescription").value.trim(),evidence:$("fEvidence").value.trim()};
+    if(!obj.name){ setNotice("请填写字段名称。",true); return; }
+    if(selectedId) fields=fields.map(f=>f.id===selectedId?obj:f); else fields.push(obj);
+    persist(); selectedId=obj.id; selectedByte=start; render(); editField(obj.id);
+    setNotice("已保存，并自动更新内存分布与统计。");
+  });
+  $("newBtn").addEventListener("click",newField);
+  $("cancelBtn").addEventListener("click",()=>{ selectedId=null; showEmpty("编辑已取消。点击内存图或字段清单继续。"); render(); });
+  $("deleteBtn").addEventListener("click",()=>{
+    if(!selectedId)return;
+    const f=fields.find(x=>x.id===selectedId);
+    if(!confirm("确定删除字段“"+f.name+"”？对应字节将恢复为未知。"))return;
+    fields=fields.filter(x=>x.id!==selectedId); selectedId=null; persist(); showEmpty("字段已删除，对应字节已恢复为未知。"); render();
+  });
+  $("exportBtn").addEventListener("click",()=>{
+    const data={schema:"acd-memory-explorer",version:1,totalBytes:TOTAL,exportedAt:new Date().toISOString(),fields};
+    const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url; a.download="ACD-680-byte-research.json"; a.click(); URL.revokeObjectURL(url);
+    setNotice("JSON 备份已导出。");
+  });
+  $("importFile").addEventListener("change",async e=>{
+    const file=e.target.files[0]; if(!file)return;
+    try{
+      const data=JSON.parse(await file.text()), incoming=data.fields;
+      if(data.totalBytes!==TOTAL||!Array.isArray(incoming)) throw new Error("文件格式不匹配，要求 totalBytes=680 且包含 fields 数组。");
+      const ids=new Set(), occupied=Array(TOTAL).fill(false);
+      for(const f of incoming){
+        if(!f.id||!f.name||!Number.isInteger(f.start)||!Number.isInteger(f.length)||f.start<0||f.length<1||f.start+f.length>TOTAL||!["confirmed","pending"].includes(f.status))
+          throw new Error("字段数据无效："+(f.name||f.id||"未知字段"));
+        if(ids.has(f.id)) throw new Error("字段 ID 重复："+f.id);
+        ids.add(f.id);
+        for(let i=f.start;i<f.start+f.length;i++){ if(occupied[i]) throw new Error("导入字段存在重叠："+f.name); occupied[i]=true; }
+      }
+      if(!confirm("导入将替换当前全部字段。建议先导出备份。继续？"))return;
+      fields=incoming; selectedId=null; selectedByte=null; persist(); showEmpty("导入成功。"); render();
+      setNotice("已导入 "+fields.length+" 个字段。");
+    }catch(err){ alert("导入失败："+err.message); }finally{ e.target.value=""; }
+  });
+  $("resetBtn").addEventListener("click",()=>{
+    if(!confirm("恢复初始基线？当前编辑内容会被替换。建议先导出 JSON 备份。"))return;
+    fields=clone(baseline); selectedId=null; selectedByte=null; persist();
+    showEmpty("已恢复初始基线：只包含当前已有依据的 64 个已确认字节。"); render();
+  });
+
+  // Filters
+  $("filters").addEventListener("click",e=>{
+    const btn=e.target.closest("button[data-filter]"); if(!btn)return;
+    activeFilter=btn.dataset.filter;
+    for(const b of $("filters").querySelectorAll("button")) b.classList.toggle("active",b===btn);
+    applyFilter();
+  });
+
+  // Hover tooltip
+  const tip=$("tooltip");
+  $("byteMap").addEventListener("mousemove",e=>{
+    const cell=e.target.closest(".byte");
+    if(!cell){ tip.hidden=true; return; }
+    const i=Number(cell.dataset.start), end=i+3;
+    const {state,part}=blockState(coverage(),i);
+    const f=fields.find(x=>i>=x.start&&i<x.start+x.length);
+    tip.innerHTML='<div class="tt-title">'+hex(i)+' – '+hex(end)+' · DWORD #'+(i/4+1)+'</div>'
+      +'<div>状态：<span class="tt-status" style="color:'+(state==="confirmed"?"#86efac":state==="pending"?"#fcd34d":state==="mixed"?"#fdba74":"#9fb3c5")+'">'+STATUS_LABEL[state]+'</span></div>'
+      +'<div>字段：'+(f?f.name+(f.type?' · '+f.type:''):'尚无字段')+'</div>'
+      +'<div class="tt-pips">'+part.map((st,k)=>'<span class="s-'+st+'">+'+k+' '+STATUS_LABEL[st]+'</span>').join('')+'</div>';
+    tip.hidden=false;
+    const x=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-12), y=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-12);
+    tip.style.left=x+"px"; tip.style.top=y+"px";
+  });
+  $("byteMap").addEventListener("mouseleave",()=>{ tip.hidden=true; });
+
+  /* ===== 内存字节全方式换算器 ===== */
+  const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const fmtNum = n => {
+    if(Number.isNaN(n)) return "NaN";
+    if(!Number.isFinite(n)) return n>0?"+Infinity":"-Infinity";
+    if(n===0) return "0";
+    const a=Math.abs(n);
+    if(a>=1e9 || a<1e-4) return n.toExponential(6).replace(/\.?0+e/,"e");
+    if(Number.isInteger(n)) return n.toLocaleString("en-US");
+    return String(parseFloat(n.toPrecision(10)));
+  };
+  const fmtBig = v => {
+    const s=v.toString();
+    if(s.length<=12) return s.replace(/\B(?=(\d{3})+(?!\d))/g,",");
+    let m=s.slice(0,7);
+    if(m.length>1) m=m.slice(0,1)+"."+m.slice(1);
+    m=m.replace(/\.?0+$/,"");
+    return (v<0n?"-":"")+m+"e+"+(s.length-1);
+  };
+  const u16le=(a,b)=>(a|(b<<8))&0xFFFF;
+  const u16be=(a,b)=>((a<<8)|b)&0xFFFF;
+  const u32le=(a,b,c,d)=>((a|(b<<8)|(c<<16)|(d<<24))>>>0);
+  const u32be=(a,b,c,d)=>(((a<<24)|(b<<16)|(c<<8)|d)>>>0);
+  const i16=v=>v>=0x8000?v-0x10000:v;
+  const i32=v=>v>=0x80000000?v-0x100000000:v;
+  const f32=bits=>{ const buf=new ArrayBuffer(4); new Uint32Array(buf)[0]=bits>>>0; return new Float32Array(buf)[0]; };
+  const f16=bits=>{
+    const s=(bits>>15)&1,e=(bits>>10)&0x1F,m=bits&0x3FF;
+    if(e===0) return (s?-1:1)*Math.pow(2,-14)*(m/1024);
+    if(e===31) return m?NaN:(s?-Infinity:Infinity);
+    return (s?-1:1)*Math.pow(2,e-15)*(1+m/1024);
+  };
+  const f64=big=>{ const buf=new ArrayBuffer(8); new BigUint64Array(buf)[0]=big; return new Float64Array(buf)[0]; };
+  const asciiOf=b=> b>=32&&b<=126 ? String.fromCharCode(b) : (b===0?"NUL":b===9?"TAB":b===10?"LF":b===13?"CR":"不可打印");
+  const utf16Of=v=>"U+"+v.toString(16).toUpperCase().padStart(4,"0")+" "+String.fromCharCode(v);
+  let calcLines=[];
+  function calcCard(name,order,val,note,cls){
+    calcLines.push(name+" ["+order+"]: "+val);
+    return '<div class="calc-card '+(cls||"")+'"><div class="cc-head"><span>'+esc(name)+'</span><span class="cc-order">'+esc(order)+'</span></div>'
+      +'<div class="cc-val">'+esc(val)+'</div>'
+      +(note?'<div class="cc-note">'+esc(note)+'</div>':'')+'</div>';
+  }
+  function calcGroup(title,inner){ return '<div class="calc-group"><h3>'+esc(title)+'</h3>'+inner+'</div>'; }
+  function calcGrid(cards){ return '<div class="calc-grid">'+cards.join("")+'</div>'; }
+  function renderCalc(){
+    const raw=$("hexInput").value.replace(/0x/gi,"").replace(/[\s,_-]/g,"").toUpperCase();
+    const st=$("calcStatus"), out=$("calcResults");
+    calcLines=[];
+    if(!raw){ st.textContent="请输入十六进制字符（0–9、A–F）"; st.classList.add("err"); out.innerHTML=""; return; }
+    if(!/^[0-9A-F]{1,16}$/.test(raw)){
+      st.textContent="格式无效：仅支持 1–16 位十六进制字符 0–9 / A–F"; st.classList.add("err"); out.innerHTML=""; return;
+    }
+    const len=raw.length<=8?8:16, hex=raw.padStart(len,"0");
+    const bytes=Array.from({length:len/2},(_,i)=>parseInt(hex.slice(i*2,i*2+2),16));
+    st.classList.remove("err");
+    st.textContent="已按 "+(len/2)+" 字节解析 · 内存字节 "+bytes.map(hex2).join(" ")+" · 低地址 → 高地址";
+    const html=[];
+
+    // 1. 字节级
+    let strip='<div class="byte-strip">';
+    bytes.forEach((b,k)=>{ strip+='<span class="byte-chip">+'+k+' <b>'+hex2(b)+'</b> ('+b+')</span>'; });
+    strip+='</div>';
+    const byteCards=[];
+    bytes.forEach((b,k)=>{
+      byteCards.push(calcCard("uint8 字节 +"+k,"1 B",String(b),"无符号 0–255"));
+      byteCards.push(calcCard("int8 字节 +"+k,"1 B",String(b>127?b-256:b),"有符号 −128–127"));
+      byteCards.push(calcCard("ASCII 字节 +"+k,"1 B",asciiOf(b),"0x20–0x7E 为可打印字符"));
+    });
+    html.push(calcGroup("① 逐字节拆分（1 字节 × "+bytes.length+"）",strip+calcGrid(byteCards)));
+
+    // 2. 16 位
+    const c16=[];
+    for(let p=0;p<bytes.length;p+=2){
+      const [a,b]=[bytes[p],bytes[p+1]], le=u16le(a,b), be=u16be(a,b);
+      const tag="+"+p+"–+"+(p+1);
+      c16.push(calcCard("uint16 小端 "+tag,"LE 16",fmtNum(le),"位模式 0x"+le.toString(16).toUpperCase().padStart(4,"0")));
+      c16.push(calcCard("uint16 大端 "+tag,"BE 16",fmtNum(be),"位模式 0x"+be.toString(16).toUpperCase().padStart(4,"0")));
+      c16.push(calcCard("int16 小端 "+tag,"LE 16",fmtNum(i16(le)),"有符号 16 位"));
+      c16.push(calcCard("int16 大端 "+tag,"BE 16",fmtNum(i16(be)),"有符号 16 位"));
+      c16.push(calcCard("float16 小端 "+tag,"LE 16",fmtNum(f16(le)),"IEEE-754 binary16"));
+      c16.push(calcCard("float16 大端 "+tag,"BE 16",fmtNum(f16(be)),"IEEE-754 binary16"));
+    }
+    html.push(calcGroup("② 16 位（2 字节一组）",calcGrid(c16)));
+
+    // 3. 32 位
+    const c32=[];
+    for(let w=0;w<bytes.length;w+=4){
+      const [a,b,c,d]=bytes.slice(w,w+4);
+      const le=u32le(a,b,c,d), be=u32be(a,b,c,d);
+      const tag="+"+w+"–+"+(w+3);
+      c32.push(calcCard("uint32 小端 "+tag,"LE 32",fmtNum(le),"位模式 0x"+le.toString(16).toUpperCase().padStart(8,"0"),"good"));
+      c32.push(calcCard("uint32 大端 "+tag,"BE 32",fmtNum(be),"位模式 0x"+be.toString(16).toUpperCase().padStart(8,"0"),"good"));
+      c32.push(calcCard("int32 小端 "+tag,"LE 32",fmtNum(i32(le)),"有符号 32 位"));
+      c32.push(calcCard("int32 大端 "+tag,"BE 32",fmtNum(i32(be)),"有符号 32 位"));
+      c32.push(calcCard("float32 小端 "+tag,"LE 32",fmtNum(f32(le)),"IEEE-754 单精度，位模式 0x"+le.toString(16).toUpperCase().padStart(8,"0"),"accent"));
+      c32.push(calcCard("float32 大端 "+tag,"BE 32",fmtNum(f32(be)),"IEEE-754 单精度，位模式 0x"+be.toString(16).toUpperCase().padStart(8,"0"),"accent"));
+    }
+    html.push(calcGroup("③ 32 位（4 字节一组 · DWORD）",calcGrid(c32)));
+
+    // 4. 位视图与编码
+    const cBits=[];
+    for(let w=0;w<bytes.length;w+=4){
+      const [a,b,c,d]=bytes.slice(w,w+4), le=u32le(a,b,c,d), be=u32be(a,b,c,d);
+      const bs=le.toString(2).padStart(32,"0"), tag="+"+w+"–+"+(w+3);
+      const ones=(bs.match(/1/g)||[]).length;
+      const high=le===0?"无":("bit "+ (31-Math.clz32(le)));
+      cBits.push(calcCard("二进制 小端 "+tag,"LE 32",bs.replace(/(.{8})/g,"$1 ").trim(),"高位 → 低位"));
+      cBits.push(calcCard("二进制 大端 "+tag,"BE 32",be.toString(2).padStart(32,"0").replace(/(.{8})/g,"$1 ").trim(),"高位 → 低位"));
+      cBits.push(calcCard("置位统计 "+tag,"bit",ones+" / 32","最高置位："+high));
+      cBits.push(calcCard("UTF-16LE "+tag,"LE 16",utf16Of(u16le(a,b))+" / "+utf16Of(u16le(c,d)),"两个 16 位码元"));
+      cBits.push(calcCard("UTF-16BE "+tag,"BE 16",utf16Of(u16be(a,b))+" / "+utf16Of(u16be(c,d)),"两个 16 位码元"));
+      cBits.push(calcCard("ASCII 串 "+tag,"1 B",bytes.slice(w,w+4).map(asciiOf).join(" "),"不可打印字符以名称代替"));
+    }
+    html.push(calcGroup("④ 位视图与字符编码",calcGrid(cBits)));
+
+    // 5. 64 位（16 位输入）
+    if(len===16){
+      const [a,b,c,d,e,f,g,h]=bytes;
+      const le64=(BigInt(a)|(BigInt(b)<<8n)|(BigInt(c)<<16n)|(BigInt(d)<<24n)|(BigInt(e)<<32n)|(BigInt(f)<<40n)|(BigInt(g)<<48n)|(BigInt(h)<<56n));
+      const be64=(BigInt(h)|(BigInt(g)<<8n)|(BigInt(f)<<16n)|(BigInt(e)<<24n)|(BigInt(d)<<32n)|(BigInt(c)<<40n)|(BigInt(b)<<48n)|(BigInt(a)<<56n));
+      const MASK=(1n<<64n)-1n, SIGN=1n<<63n;
+      const sLe=le64>=SIGN?le64-(1n<<64n):le64, sBe=be64>=SIGN?be64-(1n<<64n):be64;
+      const leTop=Number(le64>>48n), leBit47=Number((le64>>47n)&1n);
+      const canonical=leTop===(leBit47?0xFFFF:0x0000);
+      const c64=[
+        calcCard("uint64 小端","LE 64",fmtBig(le64),"0x"+le64.toString(16).toUpperCase().padStart(16,"0"),"good"),
+        calcCard("uint64 大端","BE 64",fmtBig(be64),"0x"+be64.toString(16).toUpperCase().padStart(16,"0")),
+        calcCard("int64 小端","LE 64",fmtBig(sLe),"补码有符号 64 位"),
+        calcCard("int64 大端","BE 64",fmtBig(sBe),"补码有符号 64 位"),
+        calcCard("float64 小端","LE 64",fmtNum(f64(le64)),"IEEE-754 双精度","accent"),
+        calcCard("float64 大端","BE 64",fmtNum(f64(be64)),"IEEE-754 双精度","accent"),
+        calcCard("x64 规范地址判定","ADDR",canonical?"规范地址（有效）":"非规范地址（无效）","小端值高 16 位 0x"+leTop.toString(16).toUpperCase().padStart(4,"0")+"，bit47="+leBit47,canonical?"good":"warn")
+      ];
+      html.push(calcGroup("⑤ 64 位与地址（8 字节整体）",calcGrid(c64)));
+    } else {
+      const le=u32le(bytes[0],bytes[1],bytes[2],bytes[3]), be=u32be(bytes[0],bytes[1],bytes[2],bytes[3]);
+      const cAddr=[
+        calcCard("指针低 32 位（小端）","LE 32","0x"+le.toString(16).toUpperCase().padStart(8,"0"),"可作 64 位地址低半，十进制 "+fmtNum(le)),
+        calcCard("地址 / RVA（大端）","BE 32","0x"+be.toString(16).toUpperCase().padStart(8,"0"),"可作 32 位地址或 RVA，十进制 "+fmtNum(be)),
+        calcCard("高 32 位提示","ADDR",le<=0x0000FFFF?"0x"+le.toString(16).toUpperCase().padStart(8,"0"):"需结合后 4 字节","Windows x64 映像基址高位常见 0x00007FF6 / 0x00007FF7"),
+        calcCard("十六进制补码（小端）","LE 32","0x"+(le^0xFFFFFFFF).toString(16).toUpperCase().padStart(8,"0"),"按位取反 ~value"),
+        calcCard("负数值（小端）","LE 32",fmtNum(-le),"取负结果"),
+        calcCard("BCD 可行性","BCD",/^[0-9]+$/.test(hex)?"全为十进制数字，可能是 BCD":"含 A–F，不是 BCD","8421 BCD 仅允许 0–9")
+      ];
+      html.push(calcGroup("⑤ 内存地址与其他辅助解读",calcGrid(cAddr)));
+    }
+    out.innerHTML=html.join("");
+  }
+  $("hexInput").addEventListener("input",renderCalc);
+  $("calcSamples").addEventListener("click",e=>{
+    const btn=e.target.closest("button[data-hex]"); if(!btn)return;
+    $("hexInput").value=btn.dataset.hex; renderCalc();
+  });
+  $("calcCopyBtn").addEventListener("click",async()=>{
+    if(!calcLines.length){ setNotice("没有可复制的计算结果。",true); return; }
+    try{ await navigator.clipboard.writeText(calcLines.join("\n")); setNotice("已复制 "+calcLines.length+" 条换算结果到剪贴板。"); }
+    catch(err){ setNotice("复制失败，请手动选择结果复制。",true); }
+  });
+
+  /* ===== 逆向换算器：数值 / 文本 → 内存原始字节 ===== */
+  let revLines=[], revMode="auto", revBestLE=[], revBestBE=[], revBestName="";
+  const bstr = arr => arr.map(hex2).join(" ");
+  const btag = arr => arr.map((b,k)=>"+"+k+":"+hex2(b)).join("  ");
+  const modPow2 = (v,n) => { const m=1n<<BigInt(n*8); return ((v%m)+m)%m; };
+  const bigBytes = (v,n,little) => {
+    const x=modPow2(v,n), a=[];
+    for(let i=0;i<n;i++) a.push(Number((x>>BigInt(i*8))&0xFFn));
+    return little?a:a.reverse();
+  };
+  const bigHex = (v,n) => "0x"+modPow2(v,n).toString(16).toUpperCase().padStart(n*2,"0");
+  const f32Bits = x => { const b=new ArrayBuffer(4); new Float32Array(b)[0]=x; return new Uint32Array(b)[0]; };
+  const f64Bits = x => { const b=new ArrayBuffer(8); new Float64Array(b)[0]=x; return new BigUint64Array(b)[0]; };
+  const f32Bytes = (x,little) => { const a=bigBytes(BigInt(f32Bits(x)),4,true); return little?a:a.slice().reverse(); };
+  const f64Bytes = (x,little) => { const a=bigBytes(f64Bits(x),8,true); return little?a:a.slice().reverse(); };
+  function f16Bits(x){
+    const b=new ArrayBuffer(4); new Float32Array(b)[0]=x;
+    const u=new Uint32Array(b)[0], sign=(u>>>16)&0x8000, e=(u>>>23)&0xFF, m=u&0x7FFFFF;
+    if(e===255) return sign|0x7C00|(m?0x0200:0);
+    if(e===0&&m===0) return sign;
+    let exp=e-127+15, mant=m;
+    if(exp>=31) return sign|0x7C00;
+    if(exp<=0){
+      if(exp<-10) return sign;
+      mant|=0x800000;
+      const shift=14-exp, q=mant>>>shift, r=mant&((1<<shift)-1), half=1<<(shift-1);
+      return sign|q+((r>half)||(r===half&&(q&1))?1:0);
+    }
+    const q=mant>>>13, r=mant&0x1FFF, half=0x1000;
+    let res=q+((r>half)||(r===half&&(q&1))?1:0);
+    if(res===0x400){ res=0; exp++; }
+    if(exp>=31) return sign|0x7C00;
+    return sign|(exp<<10)|res;
+  }
+  const f16Bytes = (x,little) => { const a=bigBytes(BigInt(f16Bits(x)),2,true); return little?a:a.slice().reverse(); };
+  function utf16Units(s){
+    const u=[];
+    for(const ch of s){
+      let c=ch.codePointAt(0);
+      if(c>0xFFFF){ c-=0x10000; u.push(0xD800+(c>>10),0xDC00+(c&0x3FF)); }
+      else u.push(c);
+    }
+    return u;
+  }
+  const textEnc = (s,kind) => {
+    if(kind==="ascii") return Array.from(s).map(ch=>ch.charCodeAt(0)&0xFF);
+    const u=utf16Units(s), a=[];
+    u.forEach(v=>{ if(kind==="utf16le") a.push(v&0xFF,v>>8); else a.push(v>>8,v&0xFF); });
+    return a;
+  };
+  function revItem(name,order,le,be,note,cls){
+    revLines.push(name+" ["+order+"] LE: "+le+" | BE: "+be+(note?" | "+note:""));
+    return '<div class="rev-item '+(cls||"")+'"><div class="cc-head"><span>'+esc(name)+'</span><span class="cc-order">'+esc(order)+'</span></div>'
+      +'<div class="rev-hex">LE <em>'+esc(le)+'</em> &nbsp; BE <i>'+esc(be)+'</i></div>'
+      +(note?'<div class="cc-note">'+esc(note)+'</div>':'')+'</div>';
+  }
+  function parseRev(raw){
+    const s=raw.trim().replace(/[\s,_`]/g,"");
+    if(!s) return null;
+    if(/^0[xX][0-9a-fA-F]+$/.test(s)) return {kind:"int",v:BigInt(s),src:"十六进制",hexDigits:s.length-2};
+    if(/^[+-]?\d+$/.test(s)) return {kind:"int",v:BigInt(s),src:"十进制整数"};
+    if(/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(s) && /[.eE]/.test(s)){
+      const f=Number(s); return {kind:"float",v:f,src:"浮点数"};
+    }
+    if(/^[0-9a-fA-F]+$/.test(s) && /[a-fA-F]/.test(s)) return {kind:"int",v:BigInt("0x"+s),src:"十六进制",hexDigits:s.length};
+    return {kind:"text",v:raw.trim(),src:"文本"};
+  }
+  function renderRev(){
+    const st=$("revStatus"), out=$("revResults");
+    revLines=[]; revBestLE=[]; revBestBE=[]; revBestName="";
+    const p=parseRev($("revInput").value);
+    if(!p){ st.textContent="请输入数值（十进制 / 0x 十六进制 / 浮点数）或文本"; st.classList.add("err"); out.innerHTML=""; return; }
+    st.classList.remove("err");
+    const html=[];
+    const hero=(le,be,name,note)=>{
+      revBestLE=le; revBestBE=be; revBestName=name;
+      revLines.push("【推荐写入】"+name+" 小端(LE): "+bstr(le)+" | 大端(BE): "+bstr(be)+(note?" | "+note:""));
+      const canSend=le.length<=16;
+      return '<div class="rev-hero">'
+        +'<div class="rev-hero-card"><div class="cc-head"><span>小端序写入 · x86 / x64 内存</span><span class="cc-order">LE '+name+'</span></div>'
+        +'<div class="rev-bytes">'+esc(bstr(le))+'</div><div class="cc-note">'+esc(btag(le))+(note?" · "+esc(note):"")+'</div>'
+        +(canSend?'<div class="rev-actions"><button type="button" id="revSendBtn">送回正向换算器 →</button><button type="button" id="revCopyLEBtn">复制 LE 字节</button></div>':'')+'</div>'
+        +'<div class="rev-hero-card be"><div class="cc-head"><span>大端序写入 · 网络字节序 / BE 设备</span><span class="cc-order">BE '+name+'</span></div>'
+        +'<div class="rev-bytes">'+esc(bstr(be))+'</div><div class="cc-note">'+esc(btag(be))+'</div>'
+        +(canSend?'<div class="rev-actions"><button type="button" id="revCopyBEBtn">复制 BE 字节</button></div>':'')+'</div>'
+        +'</div>';
+    };
+
+    // 文本模式
+    if(p.kind==="text"){
+      const s=p.v, asc=textEnc(s,"ascii"), le16=textEnc(s,"utf16le"), be16=textEnc(s,"utf16be");
+      let utf8=[]; try{ utf8=Array.from(new TextEncoder().encode(s)); }catch(e){ utf8=asc; }
+      st.textContent="已识别为文本 · "+s.length+" 个字符 · 按字符编码写入内存";
+      const cards=[
+        revItem("ASCII / 单字节编码","1 B/字",bstr(asc),bstr(asc),"每个字符取低 8 位；超过 U+00FF 会截断","good"),
+        revItem("UTF-8","变长",bstr(utf8),bstr(utf8),"Unicode 变长编码，x86 内存按字节顺序原样写入"),
+        revItem("UTF-16LE","LE 16",bstr(le16),bstr(be16),"Windows 内存常见文本编码；BE 列为同一码元的大端写法"),
+        revItem("UTF-16BE","BE 16",bstr(be16),bstr(le16),"大端码元序列")
+      ];
+      const pick=revMode==="text"||revMode==="auto"?((s.length<=8&&/^[\x20-\x7E]*$/.test(s))?asc:le16)
+        :(revMode==="u8"?asc:le16);
+      const pickName=pick===asc?"ASCII":(pick===le16?"UTF-16LE":"UTF-16BE");
+      html.push(hero(pick,pick.slice(),pickName,"文本编码没有字节序反转概念，仅多字节码元需按 LE/BE 排列"));
+      html.push(calcGroup("① 各文本编码对应的内存字节",calcGrid(cards)));
+      out.innerHTML=html.join("");
+      bindRevHero(out);
+      return;
+    }
+
+    // 数值模式：确定推荐宽度
+    const INT_DEFS=[
+      {k:"u8",name:"uint8",n:1,signed:false,min:0n,max:255n},
+      {k:"i8",name:"int8",n:1,signed:true,min:-128n,max:127n},
+      {k:"u16",name:"uint16",n:2,signed:false,min:0n,max:65535n},
+      {k:"i16",name:"int16",n:2,signed:true,min:-32768n,max:32767n},
+      {k:"u32",name:"uint32",n:4,signed:false,min:0n,max:4294967295n},
+      {k:"i32",name:"int32",n:4,signed:true,min:-2147483648n,max:2147483647n},
+      {k:"u64",name:"uint64",n:8,signed:false,min:0n,max:(1n<<64n)-1n},
+      {k:"i64",name:"int64",n:8,signed:true,min:-(1n<<63n),max:(1n<<63n)-1n}
+    ];
+    const isNeg = p.kind==="int" && p.v<0n || p.kind==="float" && p.v<0;
+    let rec;
+    if(revMode in {"u8":1,"i8":1,"u16":1,"i16":1,"u32":1,"i32":1,"u64":1,"i64":1}){
+      rec=INT_DEFS.find(d=>d.k===revMode);
+    }else if(revMode==="f16"){ rec={k:"f16",name:"float16",n:2,fp:true}; }
+    else if(revMode==="f32"){ rec={k:"f32",name:"float32",n:4,fp:true}; }
+    else if(revMode==="f64"){ rec={k:"f64",name:"float64",n:8,fp:true}; }
+    else if(revMode==="text"){ rec={k:"u32",name:"uint32",n:4,signed:false,min:0n,max:4294967295n}; }
+    else{
+      if(p.kind==="float") rec={k:"f32",name:"float32",n:4,fp:true};
+      else{
+        const bits=p.v<0n ? ((-p.v-1n).toString(2).length) : p.v.toString(2).length;
+        rec=INT_DEFS.find(d=>!d.signed && d.n>=4 && bits<=d.n*8) || INT_DEFS[6];
+        if(isNeg) rec=INT_DEFS.find(d=>d.signed && d.n===rec.n);
+      }
+    }
+    const vBig = p.kind==="int" ? p.v : BigInt(Math.trunc(p.v));
+    const vNum = p.kind==="float" ? p.v : Number(p.v);
+    const recLE = rec.fp ? (rec.n===2?f16Bytes(vNum,true):rec.n===4?f32Bytes(vNum,true):f64Bytes(vNum,true))
+                        : bigBytes(vBig,rec.n,true);
+    const recBE = rec.fp ? (rec.n===2?f16Bytes(vNum,false):rec.n===4?f32Bytes(vNum,false):f64Bytes(vNum,false))
+                        : bigBytes(vBig,rec.n,false);
+    let recNote="";
+    if(!rec.fp && (vBig<rec.min || vBig>rec.max)) recNote="超出 "+rec.name+" 范围，已取低 "+rec.n+" 字节";
+    if(rec.fp && rec.n===2 && !Number.isFinite(f16(f16Bits(vNum)))) recNote="超出 float16 范围（±65504），写入为 Inf";
+    st.textContent="已识别为 "+p.src+" · 推荐按 "+rec.name+" 写入 "+rec.n+" 字节 · LE "+bstr(recLE)+" · BE "+bstr(recBE);
+    html.push(hero(recLE,recBE,rec.name,recNote));
+
+    // ① 整数编码
+    {
+      const cards=INT_DEFS.map(d=>{
+        const le=bigBytes(vBig,d.n,true), be=bigBytes(vBig,d.n,false);
+        const fit=vBig>=d.min&&vBig<=d.max;
+        const note=(fit?"范围 "+fmtNum(d.min)+" ~ "+fmtNum(d.max):"超出范围，仅取低 "+d.n+" 字节")
+          +" · 位模式 "+bigHex(vBig,d.n)+(p.kind==="float"?" · 浮点输入已取整":"");
+        return revItem(d.name+" ("+d.n+" B)",(d.signed?"signed":"unsigned")+" "+d.n*8,bstr(le),bstr(be),note,fit?"good":"");
+      });
+      html.push(calcGroup("① 整数类型编码（小端 / 大端字节序列）",calcGrid(cards)));
+    }
+
+    // ② 浮点编码
+    const fpDefs=[
+      {name:"float16",n:2,bits:f16Bits,bytes:f16Bytes},
+      {name:"float32",n:4,bits:f32Bits,bytes:f32Bytes},
+      {name:"float64",n:8,bits:f64Bits,bytes:f64Bytes}
+    ];
+    const fpCards=fpDefs.map(d=>{
+      const bits=d.bits(vNum), le=d.bytes(vNum,true), be=d.bytes(vNum,false);
+      const bHex=d.n===8?"0x"+bits.toString(16).toUpperCase().padStart(16,"0"):"0x"+bits.toString(16).toUpperCase().padStart(d.n*2,"0");
+      const back=d.n===2?fmtNum(f16(bits)):d.n===4?fmtNum(f32(bits)):fmtNum(f64(bits));
+      return revItem(d.name+" ("+d.n+" B)","IEEE-754",bstr(le),bstr(be),"位模式 "+bHex+" · 回读 "+back,"accent");
+    });
+    html.push(calcGroup("② 浮点类型编码（IEEE-754 位模式）",calcGrid(fpCards)));
+
+    // ③ 位视图与衍生
+    const n=rec.n;
+    const leBig=rec.fp?(n===2?BigInt(f16Bits(vNum)):n===4?BigInt(f32Bits(vNum)):f64Bits(vNum)):modPow2(vBig,n);
+    const beBig=rec.fp?leBig:modPow2(vBig,n);
+    const binLe=leBig.toString(2).padStart(n*8,"0").replace(/(.{8})/g,"$1 ").trim();
+    const binBe=beBig.toString(2).padStart(n*8,"0").replace(/(.{8})/g,"$1 ").trim();
+    const inv=bigBytes((modPow2(leBig,n)^((1n<<BigInt(n*8))-1n)),n,true);
+    const ones=(leBig.toString(2).match(/1/g)||[]).length;
+    const extra=[
+      '<div class="rev-item"><div class="cc-head"><span>二进制位视图（'+rec.name+'）</span><span class="cc-order">BIT '+n*8+'</span></div>'
+        +'<div class="rev-bitstr">LE: '+esc(binLe)+'</div><div class="rev-bitstr">BE: '+esc(binBe)+'</div>'
+        +'<div class="cc-note">置位 '+ones+' / '+(n*8)+'，小端位序即写入内存的字节位序</div></div>',
+      revItem("按位取反 ~value","LE "+n*8,bstr(inv),bstr(inv.slice().reverse()),"基于 "+rec.name+" 位模式取反"),
+      revItem("补码取负 −value","LE "+n*8,bstr(bigBytes(-leBig,n,true)),bstr(bigBytes(-leBig,n,false)),"二进制补码（模 2^"+n*8+"）")
+    ];
+    extra.push('<div class="rev-item"><div class="cc-head"><span>推荐字节的 ASCII / uint8 对照</span><span class="cc-order">CHAR</span></div>'
+      +'<div class="rev-bitstr">'+recLE.map((b,k)=>"+"+k+" "+hex2(b)+"="+b+" "+asciiOf(b)).join(" · ")+'</div>'
+      +'<div class="cc-note">按内存低地址 → 高地址逐字节解读</div></div>');
+    if(n>=8){
+      const top=Number(leBig>>48n), bit47=Number((leBig>>47n)&1n);
+      const can=(top===(bit47?0xFFFF:0x0000));
+      extra.push('<div class="rev-item '+(can?"good":"warn")+'"><div class="cc-head"><span>x64 规范地址判定</span><span class="cc-order">ADDR</span></div>'
+        +'<div class="rev-hex">'+(can?"规范地址（有效）":"非规范地址（无效）")+'</div>'
+        +'<div class="cc-note">高 16 位 0x'+top.toString(16).toUpperCase().padStart(4,"0")+'，bit47='+bit47+'，低 32 位 '+bigHex(leBig,4)+'</div></div>');
+      extra.push('<div class="rev-item"><div class="cc-head"><span>64 位地址高低半拆分</span><span class="cc-order">HI / LO</span></div>'
+        +'<div class="rev-bitstr">高 32 位: '+bstr(bigBytes(leBig>>32n,4,true))+' → '+bigHex(leBig>>32n,4)+'</div>'
+        +'<div class="rev-bitstr">低 32 位: '+bstr(bigBytes(leBig,4,true))+' → '+bigHex(leBig,4)+'</div>'
+        +'<div class="cc-note">Windows x64 用户态映像基址通常高半为 0x00007FF6 / 0x00007FF7</div></div>');
+      revLines.push("x64 规范地址判定: "+(can?"规范地址（有效）":"非规范地址（无效）"));
+    }else if(p.kind==="int"){
+      const digits=bigHex(vBig,Math.max(4,n));
+      const isBCD=/^[0-9]+$/.test(digits.slice(2));
+      extra.push('<div class="rev-item"><div class="cc-head"><span>BCD 可行性</span><span class="cc-order">BCD</span></div>'
+        +'<div class="rev-hex">'+(isBCD?"全为十进制数字，可能是 BCD":"含 A–F，不是 BCD")+'</div>'
+        +'<div class="cc-note">8421 BCD 每 4 位只表示 0–9</div></div>');
+    }
+    html.push(calcGroup("③ 位视图与衍生结果",'<div class="rev-row">'+extra.join("")+'</div>'));
+    out.innerHTML=html.join("");
+    bindRevHero(out);
+  }
+  function bindRevHero(root){
+    const send=root.querySelector("#revSendBtn");
+    if(send) send.addEventListener("click",()=>{
+      if(!revBestLE.length) return;
+      $("hexInput").value=bstr(revBestLE); renderCalc();
+      setNotice("已将 "+revBestName+" 的小端字节 "+bstr(revBestLE)+" 送回正向换算器。");
+      if($("calcTitle").scrollIntoView) $("calcTitle").scrollIntoView({behavior:"smooth",block:"start"});
+    });
+    const cLE=root.querySelector("#revCopyLEBtn"), cBE=root.querySelector("#revCopyBEBtn");
+    if(cLE) cLE.addEventListener("click",async()=>{ try{ await navigator.clipboard.writeText(bstr(revBestLE)); setNotice("已复制小端字节 "+bstr(revBestLE)); }catch(e){ setNotice("复制失败，请手动选择。",true); } });
+    if(cBE) cBE.addEventListener("click",async()=>{ try{ await navigator.clipboard.writeText(bstr(revBestBE)); setNotice("已复制大端字节 "+bstr(revBestBE)); }catch(e){ setNotice("复制失败，请手动选择。",true); } });
+  }
+  $("revInput").addEventListener("input",renderRev);
+  $("revTabs").addEventListener("click",e=>{
+    const btn=e.target.closest("button[data-mode]"); if(!btn)return;
+    revMode=btn.dataset.mode;
+    $("revTabs").querySelectorAll("button").forEach(b=>b.classList.toggle("active",b===btn));
+    renderRev();
+  });
+  $("revSamples").addEventListener("click",e=>{
+    const btn=e.target.closest("button[data-val]"); if(!btn)return;
+    $("revInput").value=btn.dataset.val; renderRev();
+  });
+  $("revCopyBtn").addEventListener("click",async()=>{
+    if(!revLines.length){ setNotice("没有可复制的逆向结果。",true); return; }
+    try{ await navigator.clipboard.writeText(revLines.join("\n")); setNotice("已复制 "+revLines.length+" 条逆向换算结果到剪贴板。"); }
+    catch(err){ setNotice("复制失败，请手动选择结果复制。",true); }
+  });
+
+  /* ===== 680 字节实测串 · 分段正算 ===== */
+  const SAMPLE_DUMP="3870AA7CF67F00000B000800536A60A700000000FFFFFFFF66001000050000001104FAA7F1B6CE1C90A897392E02000001000000000000000200000000000000B839A97CF67F0000206859F42E02000097730300000000006E0000006E0000006E00000049CF7C27FF05FFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000010008000000000002000000000000001E0008001F0008002000080040ABCB342E0200000000000000000000D17C270010C1BD4569F2044F00000000000000000500000056671D00B98303A924AA161D0000000000000000050000007D1D28008117F9A1D68C7E46070000000500000005000000BEEA1B001B332CA0FCC58E430000000000000000050000008CDA2500C3493317ED89CE42000000000000000007000000B6EA1B00FCFC95C1543BAD090000000000000000050000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000009841CA592E02000006000000000000000800000000000080000000000000000000000000000000000000000000000000FFFFFFFF000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFF000000000000000000000000000000000000000000000000FF010000FFFFFFFF0000000000000000FFFFFFFF0000200000000000000000000000000000000000000000000000000000000000000000000000000000000000FFFFFFFF00000000FFFFFFFF0000000000000000FFFFFFFFFFFFFFFF00000000206E94532E020000";
+  let dumpLines=[], dumpAll=false;
+  const h4 = v => "0x"+v.toString(16).toUpperCase().padStart(8,"0");
+  const h8 = v => "0x"+v.toString(16).toUpperCase().padStart(16,"0");
+  const haddr = v => "0x"+v.toString(16).toUpperCase().padStart(11,"0");
+  function dumpFieldAt(off){
+    let best=null;
+    for(const f of fields){
+      if(off>=f.start && off<f.start+f.length){
+        if(!best || (f.start+f.length-off)<(best.start+best.length-off)) best=f;
+      }
+    }
+    return best;
+  }
+  const hexOf = a => Array.from(a).map(hex2).join("");
+  function dumpDecode(dv,off,n,type){
+    const t=(type||"").toLowerCase();
+    if(n===8){ const v=dv.getBigUint64(off,true); return h8(v)+" ("+v.toString()+")"; }
+    if(n===4){
+      if(/float|f32/.test(t)) return fmtNum(dv.getFloat32(off,true))+" · bits "+h4(dv.getUint32(off,true));
+      if(/int32|i32|sint/.test(t)) return fmtNum(dv.getInt32(off,true))+" · "+h4(dv.getUint32(off,true));
+      return fmtNum(dv.getUint32(off,true))+" · "+h4(dv.getUint32(off,true));
+    }
+    if(n===2) return String(dv.getUint16(off,true))+" · 0x"+dv.getUint16(off,true).toString(16).toUpperCase().padStart(4,"0");
+    if(n===1) return String(dv.getUint8(off))+" · "+hex2(dv.getUint8(off));
+    let v=0n; for(let i=n-1;i>=0;i--) v=(v<<8n)|BigInt(dv.getUint8(off+i));
+    return h8(v);
+  }
+  function renderDump(){
+    const st=$("dumpStatus"), out=$("dumpResults");
+    dumpLines=[];
+    const raw=$("dumpHex").value.replace(/0x/gi,"").replace(/[\s,_`\-]/g,"").toUpperCase();
+    const bs=$("dumpBase").value.trim();
+    let base=0n;
+    try{
+      if(/^0[xX]/.test(bs)||/[A-Fa-f]/.test(bs)) base=BigInt("0x"+bs.replace(/^0[xX]/,""));
+      else if(bs) base=BigInt(bs);
+    }catch(e){}
+    if(!raw){ st.textContent="请粘贴十六进制原始字节（680 字节 = 1360 位）"; st.classList.add("err"); out.innerHTML=""; return; }
+    if(!/^[0-9A-F]+$/.test(raw)||raw.length%2){ st.textContent="格式无效：只接受 0–9 / A–F，且长度必须为偶数"; st.classList.add("err"); out.innerHTML=""; return; }
+    const n=raw.length/2, dwords=Math.floor(n/4);
+    const buf=new Uint8Array(n);
+    for(let i=0;i<n;i++) buf[i]=parseInt(raw.slice(i*2,i*2+2),16);
+    let nz=0; for(const b of buf) if(b) nz++;
+    st.classList.toggle("err",n<4);
+    st.textContent="已解析 "+n+" 字节 / "+dwords+" 个完整 DWORD"+(n===680?"（680 B 完整）":(n<680?"（少于 680 B，按实际长度解析）":"（超过 680 B，仅解析前 680 B）"))
+      +" · 非零 "+nz+" B · 起始 "+haddr(base)+" → 结束 "+haddr(base+BigInt(Math.min(n,680)-1));
+    const use=buf.slice(0,Math.min(n,680)), dv=new DataView(use.buffer), dw=Math.floor(use.length/4), baseHi=base>>32n;
+    const ptrs=[];
+    for(let o=0;o+8<=use.length;o+=4){
+      const v=dv.getBigUint64(o,true), hi=v>>32n, lo=v&0xFFFFFFFFn;
+      if(lo===0n||lo===0xFFFFFFFFn) continue;
+      const isMod=hi>=0x7FF00000n&&hi<=0x7FFFFFFFn;
+      const isSame=hi===baseHi&&baseHi>0n;
+      const isLow=hi>=0x00000100n&&hi<=0x0000FFFFn&&lo>=0x00010000n;
+      if(!(isMod||isSame||isLow)) continue;
+      const top=Number(hi>>16n), bit47=Number((hi>>47n)&1n);
+      ptrs.push({o,v,hi,lo,kind:isMod?"EXE 模块段":(isSame?"同段堆地址":"低段地址"),canon:(top===(bit47?0xFFFF:0x0000))});
+    }
+    const html=[];
+    const meta=[
+      ["数据长度",use.length+" B / "+dw+" DWORD"],
+      ["内存范围",haddr(base)+" ~ "+haddr(base+BigInt(use.length-1))],
+      ["高 32 位",h4(Number(baseHi))],
+      ["非零字节",nz+" / "+n+" ("+(nz/n*100).toFixed(1)+"%)"],
+      ["疑似 64 位指针",ptrs.length+" 个"],
+      ["已登记字段",fields.length+" 个"]
+    ];
+    dumpLines.push("起始地址 "+haddr(base)+" | "+use.length+" B / "+dw+" DWORD | 非零 "+nz+" B");
+    html.push('<div class="dump-meta">'+meta.map(m=>'<div class="dump-stat"><div class="ds-k">'+esc(m[0])+'</div><div class="ds-v">'+esc(m[1])+'</div></div>').join("")+'</div>');
+
+    // ① 已登记字段实测值
+    const fRows=[...fields].sort((a,b)=>a.start-b.start).filter(f=>f.start+ f.length<=use.length).map(f=>{
+      const rawB=hexOf(use.subarray(f.start,f.start+f.length));
+      const val=dumpDecode(dv,f.start,f.length,f.type);
+      dumpLines.push(f.name+" [0x"+hex2(f.start)+" ~ 0x"+hex2(f.start+f.length-1)+"] "+rawB+" => "+val);
+      return '<tr class="hit"><td>'+esc(f.name)+'</td><td>0x'+hex2(f.start)+'–0x'+hex2(f.start+f.length-1)+'</td><td>'+haddr(base+BigInt(f.start))+'</td><td>'+esc(rawB)+'</td><td>'+esc(f.type||"-")+'</td><td class="v-good">'+esc(val)+'</td></tr>';
+    });
+    html.push(calcGroup("① 字段清单实测值（共 "+fRows.length+" 项）",
+      '<div class="dump-table-wrap"><table class="dump-table"><thead><tr><th>字段</th><th>偏移</th><th>绝对地址</th><th>原始字节</th><th>类型</th><th>解读（小端）</th></tr></thead><tbody>'+fRows.join("")+'</tbody></table></div>'));
+
+    // ② 指针扫描
+    const pRows=ptrs.map(p=>{
+      const note=p.kind+(p.kind==="同段堆地址"?" (差值 +0x"+(p.lo-(base&0xFFFFFFFFn)).toString(16).toUpperCase()+")":"")+(p.canon?"":" · 非规范");
+      dumpLines.push("指针 @0x"+hex2(p.o)+" ("+haddr(base+BigInt(p.o))+") = "+h8(p.v)+" ("+p.v.toString()+") | "+note);
+      return '<tr><td>0x'+hex2(p.o)+'</td><td>'+haddr(base+BigInt(p.o))+'</td><td class="v-accent">'+h8(p.v)+'</td><td>'+p.v.toString()+'</td><td>'+esc(note)+'</td></tr>';
+    });
+    html.push(calcGroup("② 64 位指针扫描（按小端，4 字节步长）",
+      pRows.length?'<div class="dump-table-wrap"><table class="dump-table"><thead><tr><th>字段内偏移</th><th>绝对地址</th><th>指针值</th><th>十进制</th><th>判定</th></tr></thead><tbody>'+pRows.join("")+'</tbody></table></div><p class="small" style="margin-top:8px">开头两处 0x00007FF6____ 为 EXE 映像段指针；0x0000022E____ 与本对象同属一段堆内存。</p>'
+        :'<p class="small">未发现符合条件的 64 位指针。</p>'));
+
+    // ③ 170 个 DWORD 全表
+    let shown=0;
+    const dRows=[];
+    for(let i=0;i<dw;i++){
+      const o=i*4, rawB=hexOf(use.subarray(o,o+4));
+      const u=dv.getUint32(o,true), f=dv.getFloat32(o,true);
+      const fs=Math.abs(f)>=1e9||(f!==0&&Math.abs(f)<1e-4)?f.toExponential(4):String(parseFloat(f.toPrecision(7)));
+      const fd=dumpFieldAt(o);
+      if(!dumpAll && rawB==="00000000" && !fd) continue;
+      shown++;
+      dRows.push('<tr'+(fd?' class="hit"':'')+'><td>'+(i+1)+'</td><td>0x'+hex2(o)+'</td><td>'+haddr(base+BigInt(o))+'</td><td class="v-accent">'+rawB+'</td><td>'+fmtNum(u)+'</td><td>'+esc(fs)+'</td><td>'+esc(fd?fd.name:"—")+'</td></tr>');
+    }
+    dumpLines.push("--- DWORD 全表 ("+shown+" 行) ---");
+    for(let i=0;i<dw;i++){
+      const o=i*4; if(!dumpAll && hexOf(use.subarray(o,o+4))==="00000000" && !dumpFieldAt(o)) continue;
+      const u=dv.getUint32(o,true), fd=dumpFieldAt(o);
+      dumpLines.push("#"+(i+1)+" 0x"+hex2(o)+" "+haddr(base+BigInt(o))+" "+hexOf(use.subarray(o,o+4))+" LE="+u+(fd?" ["+fd.name+"]":""));
+    }
+    html.push(calcGroup("③ 每 4 字节分段正算表（显示 "+shown+" / "+dw+" 格）",
+      '<div class="dump-tools"><button type="button" id="dumpToggleBtn">'+(dumpAll?"仅显示非零与已登记格":"显示全部 "+dw+" 格")+'</button><span class="small">绿色左边框 = 命中字段清单</span></div>'
+      +'<div class="dump-table-wrap"><table class="dump-table"><thead><tr><th>#</th><th>偏移</th><th>绝对地址</th><th>原始 4 B</th><th>LE uint32</th><th>LE float32</th><th>所属字段</th></tr></thead><tbody>'+dRows.join("")+'</tbody></table></div>'));
+    out.innerHTML=html.join("");
+    const tg=$("dumpToggleBtn");
+    if(tg) tg.addEventListener("click",()=>{ dumpAll=!dumpAll; renderDump(); });
+  }
+  $("dumpBase").addEventListener("input",renderDump);
+  $("dumpHex").addEventListener("input",renderDump);
+  $("dumpLoadSample").addEventListener("click",()=>{ $("dumpBase").value="0x22E59CA40A0"; $("dumpHex").value=SAMPLE_DUMP; dumpAll=false; renderDump(); });
+  $("dumpCopyTable").addEventListener("click",async()=>{
+    if(!dumpLines.length){ setNotice("没有可复制的解析结果。",true); return; }
+    try{ await navigator.clipboard.writeText(dumpLines.join("\n")); setNotice("已复制 "+dumpLines.length+" 行解析对照表。"); }
+    catch(e){ setNotice("复制失败，请手动选择。",true); }
+  });
+  $("dumpHex").value=SAMPLE_DUMP;
+  renderDump();
+
+  window.addEventListener("beforeunload",()=>{ try{persist();}catch(e){} });
+  buildAxes();
+  showEmpty("点击内存图中的字节或左侧字段，查看详情。也可以添加新字段。");
+  render();
+  renderCalc();
+})();
+</script>
+</body>
+</html>
