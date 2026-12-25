@@ -1441,7 +1441,7 @@ footer{color:var(--faint);font-size:12px;text-align:center;padding:4px 0 24px;po
       const fd=dumpFieldAt(o);
       if(!dumpAll && rawB==="00000000" && !fd) continue;
       shown++;
-      dRows.push('<tr'+(fd?' class="hit"':'')+'><td>'+(i+1)+'</td><td>0x'+hex2(o)+'</td><td>'+haddr(base+BigInt(o))+'</td><td class="v-accent">'+rawB+'</td><td>'+fmtNum(u)+'</td><td>'+esc(fs)+'</td><td>'+esc(fd?fd.name:"—")+'</td><td><button type="button" data-monitor-offset="0x'+hex2(o)+'">加入监控</button> <button type="button" data-copy-value="'+rawB+'">复制 HEX</button></td></tr>');
+      dRows.push('<tr'+(fd?' class="hit"':'')+'><td>'+(i+1)+'</td><td>0x'+hex2(o)+'</td><td>'+haddr(base+BigInt(o))+'</td><td class="v-accent">'+rawB+'</td><td>'+fmtNum(u)+'</td><td>'+esc(fs)+'</td><td>'+esc(fd?fd.name+" · "+(fd.description||"暂无说明"):"—")+'</td><td><button type="button" data-monitor-offset="0x'+hex2(o)+'">加入监控</button> <button type="button" data-copy-value="'+rawB+'">复制 HEX</button></td></tr>');
     }
     dumpLines.push("--- DWORD 全表 ("+shown+" 行) ---");
     for(let i=0;i<dw;i++){
