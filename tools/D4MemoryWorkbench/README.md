@@ -10,7 +10,7 @@
 - 使用 `ModuleLocator` 对照磁盘 PE 头定位进程中的主模块映像。
 - 使用 `BuildOffsetsDiscovery` 按当前进程内存结构发现游戏对象与 ACD 容器，不把旧版本 RVA 当作当前版本地址。
 - 接入 `AcdReader` / `RActorReader`，显示当前可读取的 ACD 对象、RActor 关联、坐标与属性容器。
-- 选中 ACD 后读取其对象池槽位完整原始字节，提供 DWORD HEX 视图；属性表同时展示属性 ID、名称、参数、原始值、格式化值和 Map 索引。
+- 选中 ACD 后读取其对象池槽位完整原始字节，提供 DWORD HEX 视图；属性按需读取，展示属性 ID、名称、参数、原始值、格式化值和 Map 索引。\n- 实时字段监控支持最多 20 个 ACD 对象、50 个偏移同时采样，按 500 ms 轮询；每个 DWORD 同时显示 HEX、UInt32、Int32、Float32 视图，并记录变化事件。监控历史可导出为 JSON。
 - 原版 `ACD-Memory-Explorer-v3.html` 保留为 `wwwroot/explorer.html`，通过工作台导航访问。
 - 内存发现或读取失败时显示具体状态，不使用演示样本冒充实时数据。
 
@@ -30,7 +30,7 @@ dotnet run --project ".\tools\D4MemoryWorkbench\D4MemoryWorkbench.csproj"
 - `GET /api/health`：本地服务健康状态。
 - `GET /api/status`：游戏进程、模块发现和 ACD/RActor 读取状态。
 - `GET /api/acds`：当前 ACD 对象快照。\n- `GET /api/acds/{hex-id}/attributes`：按需读取所选 ACD 的属性容器。
-- `GET /api/acds/{hex-id}/raw`：指定 ACD 的原始槽位字节和 DWORD 分组。
+- `GET /api/acds/{hex-id}/attributes`：按需读取指定 ACD 的属性容器。\n- `GET /api/acds/{hex-id}/raw`：指定 ACD 的原始槽位字节和 DWORD 分组。\n- `GET /api/monitor?ids=...&offsets=...`：按十六进制 ID 与偏移采样字段；省略 IDs 时取当前前 20 个 ACD。
 
 ## 安全与数据原则
 
@@ -39,7 +39,7 @@ dotnet run --project ".\tools\D4MemoryWorkbench\D4MemoryWorkbench.csproj"
 - 原始 HEX 是原始证据，永远不被类型转换覆盖。
 - UInt32 / Int32 / Float32 / 指针等是解释视图，不自动等于字段语义。
 - 未验证字段保持未知或待验证。
-- 当前对象列表是轮询快照；尚未实现可配置多字段筛选、持续变化事件、快照持久化和实验记录。
+- 当前对象列表与字段监控均为只读轮询快照；监控事件和最近 200 轮采样可在浏览器端导出。尚未实现自动持久化和实验项目管理。
 
 ## 后续工作
 
