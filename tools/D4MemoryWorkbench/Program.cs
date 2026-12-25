@@ -75,6 +75,38 @@ app.MapGet("/api/acds/{id}/raw", (string id, GameMemorySession session) =>
     var raw = session.ReadRaw(acdId);
     return raw is null ? Results.NotFound(new { message = "ACD is not currently readable." }) : Results.Ok(raw);
 });
+app.MapGet("/api/monitor", (string? ids, string? offsets, GameMemorySession session) =>
+{
+    var parsedIds = new List<uint>();
+    if (!string.IsNullOrWhiteSpace(ids))
+    {
+        foreach (var part in ids.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var value = part.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? part[2..] : part;
+            if (!uint.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var id))
+                return Results.BadRequest(new { message = $"Invalid ACD ID: {part}" });
+            parsedIds.Add(id);
+        }
+    }
+    if (parsedIds.Count > 20)
+        return Results.BadRequest(new { message = "最多同时监控 20 个 ACD 对象。" });
+
+    var parsedOffsets = new List<int>();
+    if (!string.IsNullOrWhiteSpace(offsets))
+    {
+        foreach (var part in offsets.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var value = part.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? part[2..] : part;
+            if (!int.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var offset))
+                return Results.BadRequest(new { message = $"Invalid offset: {part}" });
+            parsedOffsets.Add(offset);
+        }
+    }
+    if (parsedOffsets.Count is < 1 or > 50)
+        return Results.BadRequest(new { message = "偏移字段数量必须为 1–50 个。" });
+
+    return Results.Ok(session.Monitor(parsedIds, parsedOffsets.Distinct().ToArray()));
+});
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 
 await app.StartAsync();
