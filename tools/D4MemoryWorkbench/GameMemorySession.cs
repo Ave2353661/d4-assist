@@ -155,7 +155,7 @@ public sealed class GameMemorySession : BackgroundService
 
         if (selected is null)
         {
-            lock (_gate) Reset("waiting", "未发现 Diablo IV 进程。");
+            Reset("waiting", "未发现 Diablo IV 进程。");
             return;
         }
 
