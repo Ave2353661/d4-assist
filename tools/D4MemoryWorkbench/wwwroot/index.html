@@ -39,9 +39,9 @@ h1{font-size:22px;margin:0 0 5px}.subtitle{color:var(--muted);font-size:12px}
 .copyable{font:inherit;color:inherit;background:transparent;border:0;padding:2px 4px;border-radius:5px;cursor:pointer;text-align:left}.copyable:hover{background:#23435a;color:#bceaff}
 .mini-action{background:#172b3b;border:1px solid #2d526b;color:#bceaff;border-radius:7px;padding:6px 9px;font:inherit;font-size:11px;cursor:pointer}
 .event-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.event-tools button{background:#172b3b;border:1px solid #2d526b;color:#bceaff;border-radius:7px;padding:7px 10px;font:inherit;font-size:11px;cursor:pointer}.event-tools button.danger{background:#352025;border-color:#70404a;color:#ffc0c0}
-.modal-backdrop{position:fixed;inset:0;background:#02060bd9;z-index:50;display:grid;place-items:center;padding:22px}.modal{width:min(900px,96vw);max-height:88vh;overflow:auto;background:#111c28;border:1px solid #35516b;border-radius:14px;padding:18px;box-shadow:0 24px 80px #000b}.modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:-18px;background:#111c28;padding:4px 0 12px;z-index:2}
+.modal-backdrop{position:fixed;inset:0;background:#02060bd9;z-index:50;display:grid;place-items:center;padding:22px}.modal{width:min(1100px,98vw);max-height:88vh;overflow:auto;background:#111c28;border:1px solid #35516b;border-radius:14px;padding:18px;box-shadow:0 24px 80px #000b}.modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:-18px;background:#111c28;padding:4px 0 12px;z-index:2}
 .statusline{display:flex;gap:9px;align-items:center;color:var(--muted);font-size:12px;margin-top:10px}
-.kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px;font-size:12px;margin-top:12px}.kv span:nth-child(odd){color:var(--muted)}.kv span:nth-child(even){overflow-wrap:anywhere}
+.monitor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}.monitor-card{background:#0c1520;border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}.monitor-card-head{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font:11px Consolas,monospace}.monitor-value{font:700 22px/1.35 Consolas,monospace;margin:8px 0 4px;overflow-wrap:anywhere}.monitor-transition{font:700 16px/1.4 Consolas,monospace;color:#ffd58a}.monitor-sub{font:11px/1.5 Consolas,monospace;color:var(--muted);overflow-wrap:anywhere}.kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px;font-size:12px;margin-top:12px}.kv span:nth-child(odd){color:var(--muted)}.kv span:nth-child(even){overflow-wrap:anywhere}
 @media(max-width:1050px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.shell{grid-template-columns:205px minmax(0,1fr)}main{padding:20px}}
 @media(max-width:720px){.shell{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}nav{grid-template-columns:repeat(2,1fr)}.aside-note{display:none}.cards,.grid2{grid-template-columns:1fr 1fr}main{padding:16px}.top{margin-bottom:14px}}
 </style>
@@ -118,9 +118,7 @@ h1{font-size:22px;margin:0 0 5px}.subtitle{color:var(--muted);font-size:12px}
       </div>
       <div class="monitor-actions"><button class="action" id="toggleMonitor">开始监控</button><button class="action" id="fillSelectedAcd">填入当前选中 ACD</button><button class="action" id="exportMonitor">导出完整监控样本 JSON</button><span class="muted" id="monitorHint">采样间隔：500 ms · 单次最多 20 个对象、50 个偏移</span></div>
     </div>
-    <div class="panel"><div class="panel-head"><h2>当前字段值</h2><div class="event-tools"><span class="tag" id="monitorSampleTime">尚无样本</span><button id="copyMonitorRows">复制当前样本</button></div></div>
-      <div class="table-wrap"><table><thead><tr><th>ACD ID</th><th>偏移</th><th>原始 HEX</th><th>UInt32</th><th>Int32</th><th>Float32</th><th>变化</th></tr></thead><tbody id="monitorRows"><tr><td colspan="7" class="muted">设置对象和偏移后开始监控。</td></tr></tbody></table></div>
-    </div>
+    <div class="panel"><div class="panel-head"><h2>当前字段值</h2><div class="event-tools"><span class="tag" id="monitorSampleTime">尚无样本</span><button id="copyMonitorRows">复制当前样本</button></div></div><div id="monitorRows" class="monitor-grid"><div class="muted">设置对象和偏移后开始监控。</div></div></div>
     <div class="panel"><div class="panel-head"><h2>变化事件</h2><span class="tag" id="monitorEventCount">当前显示 0 条 · 完整档案 0 条</span></div><div class="event-tools"><button id="copyVisibleEvents">复制当前显示</button><button id="clearVisibleEvents">清除显示</button><button id="copyAllEvents">复制完整事件档案</button><button id="clearMonitorArchive" class="danger">新建实验档案</button></div><p class="muted">清除显示只清空当前展示区；完整事件档案与采样快照继续保留，并包含在导出文件中。</p><pre id="monitorEvents" class="raw">暂无变化事件</pre></div>
   </section>
   <section id="explorerPage" class="hidden">
@@ -224,11 +222,13 @@ async function refreshMonitor(){
     const rows=result.rows||[],now=result.sampledAt||new Date().toISOString();
     $("monitorSampleTime").textContent=new Date(now).toLocaleTimeString();
     $("monitorRows").innerHTML=rows.map(r=>{
-      const key=r.acdId+":"+r.offset,old=monitorPrevious.get(key),changed=old!==undefined&&old!==r.hex;
-      if(changed){const line="["+new Date(now).toLocaleTimeString()+"] ACD 0x"+r.acdId.toString(16).toUpperCase()+" "+r.offset+": "+old+" → "+r.hex;monitorEventArchive.push(line);monitorVisibleEvents.unshift(line);}
-      monitorPrevious.set(key,r.hex);
-      return '<tr><td>0x'+r.acdId.toString(16).toUpperCase()+'</td><td>'+r.offset+'</td><td>'+r.hex+'</td><td>'+r.uint32+'</td><td>'+r.int32+'</td><td>'+Number(r.float32).toPrecision(8)+'</td><td class="'+(changed?'changed':'muted')+'">'+(changed?'已变化':'—')+'</td></tr>';
-    }).join("")||'<tr><td colspan="7" class="muted">当前没有可读取的字段样本。确认游戏进程与 ACD ID。</td></tr>';
+      const key=r.acdId+":"+r.offset,old=monitorPrevious.get(key),changed=old!==undefined&&old.hex!==r.hex;
+      if(changed){const line="["+new Date(now).toLocaleTimeString()+"] ACD 0x"+r.acdId.toString(16).toUpperCase()+" "+r.offset+": "+old.hex+" → "+r.hex;monitorEventArchive.push(line);monitorVisibleEvents.unshift(line);}
+      monitorPrevious.set(key,{hex:r.hex,uint32:r.uint32});
+      const label=r.offset==="0x0D0"?"装备槽位":(r.offset==="0x0D4"?"背包横向格子 X":r.offset);
+      const value=changed?'<div class="monitor-transition">'+old.uint32+' → '+r.uint32+'</div>':'<div class="monitor-value">'+r.uint32+'</div>';
+      return '<div class="monitor-card"><div class="monitor-card-head"><span>字段 '+r.offset+'</span><span>ACD 0x'+r.acdId.toString(16).toUpperCase()+'</span></div><div class="monitor-sub">'+label+'</div>'+value+'<div class="monitor-sub">HEX '+r.hex+'</div></div>';
+    }).join("")||'<div class="muted">当前没有可读取的监控对象或偏移。</div>';
     renderMonitorEvents();
     monitorHistory.push({sampledAt:now,rows});
   }catch(err){$("monitorState").textContent=err.message;}
@@ -242,8 +242,8 @@ function toggleMonitor(){
   refreshMonitor();monitorTimer=setInterval(refreshMonitor,500);
 }
 $("fillSelectedAcd").addEventListener("click",()=>{if(!selectedAcdId){copyNotice("请先在 ACD 对象浏览中选择对象",true);return;}$("monitorIds").value=selectedAcdId;copyNotice("已填入 ACD 0x"+selectedAcdId);});
-$("copyMonitorRows").addEventListener("click",()=>{const rows=[...$("monitorRows").querySelectorAll("tr")].map(tr=>[...tr.cells].map(td=>td.innerText.trim()).join("\t")).join("\n");copyText(rows,"当前监控样本 ");});
-$("monitorRows").addEventListener("click",e=>{const td=e.target.closest("td");if(td)copyText(td.innerText.trim(),"字段值 ");});
+$("copyMonitorRows").addEventListener("click",()=>{const rows=[...$("monitorRows").querySelectorAll(".monitor-card")].map(x=>x.innerText.trim()).join("\n\n");copyText(rows,"当前监控样本 ");});
+$("monitorRows").addEventListener("click",e=>{const card=e.target.closest(".monitor-card");if(card)copyText(card.innerText.trim(),"字段值 ");});
 $("copyVisibleEvents").addEventListener("click",()=>copyText(monitorVisibleEvents.join("\n"),"当前显示事件 "));
 $("copyAllEvents").addEventListener("click",()=>copyText(monitorEventArchive.join("\n"),"完整事件档案 "));
 $("clearVisibleEvents").addEventListener("click",()=>{monitorVisibleEvents=[];renderMonitorEvents();copyNotice("当前事件显示已清空；完整档案未删除");});
