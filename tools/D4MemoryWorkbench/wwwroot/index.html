@@ -77,8 +77,8 @@ h1{font-size:22px;margin:0 0 5px}.subtitle{color:var(--muted);font-size:12px}
         <p id="processMessage">正在检查本机 Diablo IV 进程。</p><div class="kv" id="processDetails"></div>
       </div>
       <div class="panel">
-        <div class="panel-head"><h2>内存读取引擎</h2><span class="tag warn">适配开发中</span></div>
-        <p>已确认复用 d4-assist 的 ProcessReader、AcdReader、RActorReader。下一步将接入当前 Build 的模块定位和偏移发现流程，再读取 ACD 对象池。</p>
+        <div class="panel-head"><h2>内存读取引擎</h2><span class="tag">只读引擎已接入</span></div>
+        <p>已接入 ProcessReader、AcdReader、RActorReader，以及当前 Build 的模块定位和偏移发现流程。连接状态以实时读取结果为准。</p>
         <div class="statusline"><i class="dot"></i><span>当前页面不会将内置样本标记为实时采集。</span></div>
       </div>
     </div>
@@ -156,9 +156,9 @@ async function refreshStatus(){
     $("gameDot").className="dot "+(g.detected?"good":"bad");
     $("gameState").textContent=g.detected?"已发现 Diablo IV 进程":"未发现 Diablo IV 进程";
     $("processTag").textContent=g.detected?"已发现":"未运行";
-    $("processMessage").textContent=g.detected?"已检测到游戏进程。当前仅完成进程识别，尚未开始读取内存。":"没有检测到 Diablo IV。启动游戏后这里会自动更新。";
+    $("processMessage").textContent=!g.detected?"没有检测到 Diablo IV。启动游戏后这里会自动更新。":(e.message||"已检测到游戏进程。");
     $("processDetails").innerHTML=g.processes.map(p=>'<span>PID</span><span>'+p.processId+'</span><span>进程名</span><span>'+p.processName+'</span><span>可执行文件</span><span>'+escapeHtml(p.executablePath||"当前不可读取")+'</span>').join("");
-    $("engineState").textContent=e.state==="connected"?"已连接":"待接入";
+    $("engineState").textContent=({waiting:"等待游戏",discovering:"正在发现",connected:"已连接",error:"读取异常"})[e.state]||"状态未知";
   }catch(err){
     $("gameDot").className="dot bad";$("gameState").textContent="本地服务连接失败";$("processMessage").textContent=err.message;
   }
@@ -210,8 +210,10 @@ $("copyAllAttributes").addEventListener("click",()=>copyText("ACD ID: 0x"+select
 $("copyRawHex").addEventListener("click",()=>copyText(window.currentRawHex||"","完整原始 HEX "));
 $("jumpRawOffset").addEventListener("click",()=>{const v=$("rawSearch").value.trim().replace(/^0x/i,"");if(!/^[0-9a-f]{1,3}$/i.test(v)){copyNotice("请输入有效偏移，例如 0x0D0",true);return;}const target="0x"+parseInt(v,16).toString(16).toUpperCase().padStart(3,"0"),lines=$("rawHex").textContent.split("\n"),index=lines.findIndex(x=>x.toUpperCase().startsWith(target));if(index<0){copyNotice("偏移超出当前原始槽位",true);return;}$("rawHex").scrollTop=index*(parseFloat(getComputedStyle($("rawHex")).lineHeight)||19);});
 $("rawSearch").addEventListener("keydown",e=>{if(e.key==="Enter")$("jumpRawOffset").click();});
-let monitorTimer=null,monitorPrevious=new Map(),monitorDisplayChanges=new Map(),monitorHistory=[],monitorEventArchive=[],monitorVisibleEvents=[],monitorRequestSequence=0,monitorTargetSignature="";
+let monitorTimer=null,monitorInFlight=false,monitorPrevious=new Map(),monitorDisplayChanges=new Map(),monitorHistory=[],monitorEventArchive=[],monitorVisibleEvents=[],monitorRequestSequence=0,monitorTargetSignature="";
 async function refreshMonitor(){
+  if(monitorInFlight)return;
+  monitorInFlight=true;
   const ids=$("monitorIds").value.trim(),offsets=$("monitorOffsets").value.trim();
   const signature=ids+"|"+offsets;
   if(signature!==monitorTargetSignature){
@@ -233,6 +235,7 @@ async function refreshMonitor(){
     const byId=new Map();
     for(const r of rows){
       const key=r.acdId+":"+r.offset,old=monitorPrevious.get(key);
+      monitorDisplayChanges.delete(key);
       if(old!==undefined&&old.hex!==r.hex){
         monitorDisplayChanges.set(key,{from:old.uint32,to:r.uint32});
         const line="["+new Date(now).toLocaleTimeString()+"] ACD 0x"+r.acdId.toString(16).toUpperCase()+" "+r.offset+": "+old.hex+" → "+r.hex;
@@ -255,7 +258,9 @@ async function refreshMonitor(){
       :'<div class="monitor-empty">当前没有可读取的监控对象或偏移。</div>';
     renderMonitorEvents();
     monitorHistory.push({sampledAt:now,rows});
+    if(monitorHistory.length>200)monitorHistory.shift();
   }catch(err){if(requestSequence===monitorRequestSequence)$("monitorState").textContent=err.message;}
+  finally{monitorInFlight=false;}
 }
 function renderMonitorEvents(){$("monitorEvents").textContent=monitorVisibleEvents.join("\n")||"暂无变化事件";$("monitorEventCount").textContent="当前显示 "+monitorVisibleEvents.length+" 条 · 完整档案 "+monitorEventArchive.length+" 条";}
 function toggleMonitor(){
@@ -266,7 +271,7 @@ function toggleMonitor(){
   refreshMonitor();monitorTimer=setInterval(refreshMonitor,500);
 }
 $("fillSelectedAcd").addEventListener("click",()=>{if(!selectedAcdId){copyNotice("请先在 ACD 对象浏览中选择对象",true);return;}const id=selectedAcdId;$("monitorIds").value=id;monitorRequestSequence++;monitorPrevious.clear();monitorDisplayChanges.clear();monitorTargetSignature=id+"|"+$("monitorOffsets").value.trim();$("monitorRows").innerHTML='<div class="muted">正在读取 ACD 0x'+id+'…</div>';$("monitorSampleTime").textContent="等待新样本";$("monitorState").textContent="正在切换对象";refreshMonitor();copyNotice("已切换监控目标：ACD 0x"+id);});
-$("copyMonitorRows").addEventListener("click",()=>{const rows=[...$("monitorRows").querySelectorAll(".monitor-card")].map(x=>x.innerText.trim()).join("\n\n");copyText(rows,"当前监控样本 ");});
+$("copyMonitorRows").addEventListener("click",()=>{const rows=[...$("monitorRows").querySelectorAll(".monitor-table tbody tr")].map(x=>x.innerText.trim()).join("\n");copyText(rows,"当前监控样本 ");});
 $("monitorRows").addEventListener("click",e=>{const cell=e.target.closest("td");if(cell)copyText(cell.innerText.trim(),"监控字段值 ");});
 $("copyVisibleEvents").addEventListener("click",()=>copyText(monitorVisibleEvents.join("\n"),"当前显示事件 "));
 $("copyAllEvents").addEventListener("click",()=>copyText(monitorEventArchive.join("\n"),"完整事件档案 "));
