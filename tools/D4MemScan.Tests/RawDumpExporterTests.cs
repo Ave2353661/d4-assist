@@ -48,10 +48,10 @@ public sealed class RawDumpExporterTests : IDisposable
         var acdLines = File.ReadAllLines(Path.Combine(_directory, "ACD.csv"));
         Assert.Equal(2, acdLines.Length);
         Assert.Equal(
-            "ACD_ID,RActor_ID,Actor_SNO,SlotAddress,AttributesAddress,PositionX,PositionY,PositionZ,RawRead,RawSlotHex",
+            "ACD_ID,RActor_ID,Actor_SNO,SlotAddress,AttributesAddress,PositionX,PositionY,PositionZ,RawRead,Offset_000",
             acdLines[0]);
         Assert.Contains("0x000000A1", acdLines[1]);
-        Assert.Contains("AABBCCDD", acdLines[1]);
+        Assert.EndsWith(",AABBCCDD", acdLines[1]);
 
         var actorLines = File.ReadAllLines(Path.Combine(_directory, "RActor.csv"));
         Assert.Equal(2, actorLines.Length);
