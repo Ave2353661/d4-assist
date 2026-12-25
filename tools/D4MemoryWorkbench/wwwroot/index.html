@@ -131,6 +131,13 @@ h1{font-size:22px;margin:0 0 5px}.subtitle{color:var(--muted);font-size:12px}
 <div id="attributeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"><div class="modal"><div class="modal-head"><div><h2 id="attributeModalTitle">ACD 属性详情</h2><div class="muted" id="attributeModalHint"></div></div><div class="event-tools"><button id="copyAllAttributes">复制全部属性</button><button id="closeAttributes">关闭</button></div></div><div class="table-wrap"><table><thead><tr><th>属性内部名称</th><th>属性 ID</th><th>参数</th><th>原始值</th><th>解释值</th><th>Map</th></tr></thead><tbody id="attributeRows"><tr><td colspan="6" class="muted">选择一个 ACD 对象。</td></tr></tbody></table></div></div></div>
 <script>
 const $=id=>document.getElementById(id);
+async function copyText(value,label="内容"){
+  const text=String(value??"");
+  try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(text);else{const box=document.createElement("textarea");box.value=text;box.style.position="fixed";box.style.opacity="0";document.body.appendChild(box);box.select();const ok=document.execCommand("copy");box.remove();if(!ok)throw new Error("复制不可用");}copyNotice(label+"已复制");return true;}
+  catch(err){copyNotice("复制失败，请手动选择内容",true);return false;}
+}
+function copyNotice(message,error=false){let n=$("copyNotice");if(!n){n=document.createElement("div");n.id="copyNotice";n.style.cssText="position:fixed;right:20px;bottom:20px;z-index:100;background:#17364b;border:1px solid #286080;color:#d7f2ff;padding:10px 14px;border-radius:9px;box-shadow:0 8px 30px #0008;font-size:12px";document.body.appendChild(n);}n.textContent=message;n.style.background=error?"#3a2026":"#17364b";clearTimeout(window.__copyNoticeTimer);window.__copyNoticeTimer=setTimeout(()=>n.remove(),1800);}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-copy]");if(b){e.preventDefault();copyText(b.dataset.copy,b.dataset.copyLabel||"数据");}});
 function showPage(page){
   $("overview").classList.toggle("hidden",page!=="overview");
   $("explorerPage").classList.toggle("hidden",page!=="explorer");
@@ -158,7 +165,7 @@ async function refreshStatus(){
   }
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-let selectedAcdId=null;
+let selectedAcdId=null,acdItems=[],currentAttributes=[];
 async function refreshAcds(){
   try{
     const [statusResponse,listResponse]=await Promise.all([fetch("/api/status",{cache:"no-store"}),fetch("/api/acds",{cache:"no-store"})]);
@@ -169,11 +176,20 @@ async function refreshAcds(){
     $("acdStride").textContent=engine.stride?engine.stride+" B":"—";
     $("acdSession").textContent=engine.state==="connected"?"已连接":engine.state==="discovering"?"发现中":"未连接";
     $("acdListTag").textContent=engine.message||"";
-    $("acdRows").innerHTML=items.map(a=>'<tr data-acd-id="'+a.id.toString(16).toUpperCase()+'" class="'+(selectedAcdId===a.id.toString(16).toUpperCase()?'selected':'')+'"><td>0x'+a.id.toString(16).toUpperCase()+'</td><td>'+a.actorSno+'</td><td>0x'+a.ractorId.toString(16).toUpperCase()+'</td><td>'+[a.x,a.y,a.z].map(n=>Number(n).toFixed(2)).join(" / ")+'</td><td>选择查看</td><td>'+(a.ractorMismatch?'ID/SNO 不一致':a.hasRActor?'已匹配':'无 RActor')+'</td></tr>').join("")||'<tr><td colspan="6" class="muted">当前没有可读取的 ACD 对象。</td></tr>';
-    document.querySelectorAll("#acdRows tr[data-acd-id]").forEach(row=>row.addEventListener("click",()=>selectAcd(row.dataset.acdId)));
+    acdItems=items;renderAcdRows();
     if(selectedAcdId!==null&&!items.some(a=>a.id.toString(16).toUpperCase()===selectedAcdId))selectedAcdId=null;
   }catch(err){$("acdListTag").textContent=err.message;}
 }
+function renderAcdRows(){
+  const q=$("acdSearch").value.trim().toLowerCase();
+  const shown=acdItems.filter(a=>[a.id.toString(16),a.actorSno.toString(),a.ractorId.toString(16)].some(v=>v.toLowerCase().includes(q)||("0x"+v).toLowerCase().includes(q)));
+  $("acdFilterCount").textContent="显示 "+shown.length+" / "+acdItems.length+" 个对象";
+  $("acdRows").innerHTML=shown.map(a=>{const id=a.id.toString(16).toUpperCase(),sno=String(a.actorSno),rid=a.ractorId.toString(16).toUpperCase();return '<tr data-acd-id="'+id+'" class="'+(selectedAcdId===id?'selected':'')+'"><td><button class="copyable" data-copy="0x'+id+'" data-copy-label="ACD ID ">0x'+id+'</button></td><td><button class="copyable" data-copy="'+sno+'" data-copy-label="Actor SNO ">'+sno+'</button></td><td><button class="copyable" data-copy="0x'+rid+'" data-copy-label="RActor ID ">0x'+rid+'</button></td><td>'+[a.x,a.y,a.z].map(n=>Number(n).toFixed(2)).join(" / ")+'</td><td><button class="mini-action" data-open-attributes="'+id+'">查看属性</button></td><td>'+(a.ractorMismatch?'ID/SNO 不一致':a.hasRActor?'已匹配':'无 RActor')+'</td></tr>';}).join("")||'<tr><td colspan="6" class="muted">没有符合条件的 ACD 对象。</td></tr>';
+  document.querySelectorAll("#acdRows tr[data-acd-id]").forEach(row=>row.addEventListener("click",e=>{if(!e.target.closest("button"))selectAcd(row.dataset.acdId);}));
+  document.querySelectorAll("[data-open-attributes]").forEach(b=>b.addEventListener("click",()=>{if(selectedAcdId!==b.dataset.openAttributes)selectAcd(b.dataset.openAttributes).then(openAttributeModal);else openAttributeModal();}));
+}
+$("acdSearch").addEventListener("input",renderAcdRows);
+$("copyAcdList").addEventListener("click",()=>{const q=$("acdSearch").value.trim().toLowerCase();const rows=acdItems.filter(a=>[a.id.toString(16),a.actorSno.toString(),a.ractorId.toString(16)].some(v=>v.toLowerCase().includes(q)||("0x"+v).toLowerCase().includes(q)));copyText(rows.map(a=>"ACD ID: 0x"+a.id.toString(16).toUpperCase()+" | Actor SNO: "+a.actorSno+" | RActor ID: 0x"+a.ractorId.toString(16).toUpperCase()+" | XYZ: "+[a.x,a.y,a.z].join(", ")).join("\n"),"筛选对象列表 ");});
 async function selectAcd(id){
   selectedAcdId=id;
   document.querySelectorAll('#acdRows tr').forEach(r=>r.classList.toggle('selected',r.dataset.acdId===id));
@@ -181,12 +197,19 @@ async function selectAcd(id){
     const [rawResponse,attributesResponse]=await Promise.all([fetch('/api/acds/'+id+'/raw',{cache:'no-store'}),fetch('/api/acds/'+id+'/attributes',{cache:'no-store'})]);
     if(!rawResponse.ok)throw new Error('原始槽位暂时不可读');
     const raw=await rawResponse.json(),attributes=attributesResponse.ok?await attributesResponse.json():[];
-    $('rawHint').textContent='ACD 0x'+id+' · 槽位 '+raw.slotAddress+' · '+raw.stride+' 字节';
+    $('rawHint').textContent='ACD 0x'+id+' · 槽位 '+raw.slotAddress+' · '+raw.stride+' 字节（对象池槽位，不等同于 680B 逻辑记录）';
+    window.currentRawHex=raw.hex;
     $('rawHex').textContent=raw.words.map(w=>w.offset+'  '+w.hex.padEnd(8,' ')+'  '+(w.value??'')).join('\n');
-    $('attributeRows').innerHTML=attributes.map(a=>'<tr><td>'+escapeHtml(a.name)+'<br><span class="muted">0x'+a.id.toString(16).toUpperCase()+'</span></td><td>'+(a.parameter===-1?'—':'0x'+a.parameter.toString(16).toUpperCase())+'</td><td>'+a.rawValue+'</td><td>'+escapeHtml(a.value)+'</td><td>'+a.map+'</td></tr>').join('')||'<tr><td colspan="5" class="muted">该对象当前没有可读取的属性项。</td></tr>';
-  }catch(err){$('rawHint').textContent=err.message;$('rawHex').textContent='';$('attributeRows').innerHTML='<tr><td colspan="5" class="muted">属性读取失败。</td></tr>';}
+    currentAttributes=attributes;$('openAttributes').disabled=false;$('attributeSummary').textContent='ACD 0x'+id+' · 共 '+attributes.length+' 条属性。点击“打开属性窗口”查看和复制完整内容。';
+  }catch(err){$('rawHint').textContent=err.message;$('rawHex').textContent='';$('attributeSummary').textContent='属性读取失败：'+err.message;$('openAttributes').disabled=true;currentAttributes=[];}
 }
-let monitorTimer=null,monitorPrevious=new Map(),monitorHistory=[],monitorEventLines=[];
+function openAttributeModal(){if(!selectedAcdId)return;$("attributeModalTitle").textContent="ACD 0x"+selectedAcdId+" · 属性详情";$("attributeModalHint").textContent="共 "+currentAttributes.length+" 条属性 · 保留内部名称、ID、参数、原始值与解释值";$("attributeRows").innerHTML=currentAttributes.map(a=>'<tr><td>'+escapeHtml(a.name)+'</td><td><button class="copyable" data-copy="0x'+a.id.toString(16).toUpperCase()+'">0x'+a.id.toString(16).toUpperCase()+'</button></td><td>'+(a.parameter===-1?'—':'0x'+a.parameter.toString(16).toUpperCase())+'</td><td><button class="copyable" data-copy="'+escapeHtml(a.rawValue)+'">'+escapeHtml(a.rawValue)+'</button></td><td>'+escapeHtml(a.value)+'</td><td>'+escapeHtml(a.map)+'</td></tr>').join('')||'<tr><td colspan="6" class="muted">该对象当前没有可读取的属性项。</td></tr>';$("attributeModal").classList.remove("hidden");}
+$("openAttributes").addEventListener("click",openAttributeModal);$("closeAttributes").addEventListener("click",()=>$("attributeModal").classList.add("hidden"));$("attributeModal").addEventListener("click",e=>{if(e.target===$("attributeModal"))$("attributeModal").classList.add("hidden");});
+$("copyAllAttributes").addEventListener("click",()=>copyText("ACD ID: 0x"+selectedAcdId+"\n"+currentAttributes.map(a=>[a.name,"属性 ID: 0x"+a.id.toString(16).toUpperCase(),"参数: "+(a.parameter===-1?"无":"0x"+a.parameter.toString(16).toUpperCase()),"原始值: "+a.rawValue,"解释值: "+a.value,"Map: "+a.map].join("\n")).join("\n\n"),"全部属性 "));
+$("copyRawHex").addEventListener("click",()=>copyText(window.currentRawHex||"","完整原始 HEX "));
+$("jumpRawOffset").addEventListener("click",()=>{const v=$("rawSearch").value.trim().replace(/^0x/i,"");if(!/^[0-9a-f]{1,3}$/i.test(v)){copyNotice("请输入有效偏移，例如 0x0D0",true);return;}const target="0x"+parseInt(v,16).toString(16).toUpperCase().padStart(3,"0"),lines=$("rawHex").textContent.split("\n"),index=lines.findIndex(x=>x.toUpperCase().startsWith(target));if(index<0){copyNotice("偏移超出当前原始槽位",true);return;}$("rawHex").scrollTop=index*(parseFloat(getComputedStyle($("rawHex")).lineHeight)||19);});
+$("rawSearch").addEventListener("keydown",e=>{if(e.key==="Enter")$("jumpRawOffset").click();});
+let monitorTimer=null,monitorPrevious=new Map(),monitorHistory=[],monitorEventArchive=[],monitorVisibleEvents=[];
 async function refreshMonitor(){
   const ids=$("monitorIds").value.trim(),offsets=$("monitorOffsets").value.trim();
   const params=new URLSearchParams({offsets});
@@ -199,32 +222,37 @@ async function refreshMonitor(){
     $("monitorSampleTime").textContent=new Date(now).toLocaleTimeString();
     $("monitorRows").innerHTML=rows.map(r=>{
       const key=r.acdId+":"+r.offset,old=monitorPrevious.get(key),changed=old!==undefined&&old!==r.hex;
-      if(changed)monitorEventLines.unshift("["+new Date(now).toLocaleTimeString()+"] ACD 0x"+r.acdId.toString(16).toUpperCase()+" "+r.offset+": "+old+" → "+r.hex);
+      if(changed){const line="["+new Date(now).toLocaleTimeString()+"] ACD 0x"+r.acdId.toString(16).toUpperCase()+" "+r.offset+": "+old+" → "+r.hex;monitorEventArchive.push(line);monitorVisibleEvents.unshift(line);}
       monitorPrevious.set(key,r.hex);
       return '<tr><td>0x'+r.acdId.toString(16).toUpperCase()+'</td><td>'+r.offset+'</td><td>'+r.hex+'</td><td>'+r.uint32+'</td><td>'+r.int32+'</td><td>'+Number(r.float32).toPrecision(8)+'</td><td class="'+(changed?'changed':'muted')+'">'+(changed?'已变化':'—')+'</td></tr>';
     }).join("")||'<tr><td colspan="7" class="muted">当前没有可读取的字段样本。确认游戏进程与 ACD ID。</td></tr>';
-    monitorEventLines=monitorEventLines.slice(0,100);
-    $("monitorEvents").textContent=monitorEventLines.join("\n")||"暂无变化事件";
+    renderMonitorEvents();
     monitorHistory.push({sampledAt:now,rows});
-    if(monitorHistory.length>200)monitorHistory.shift();
   }catch(err){$("monitorState").textContent=err.message;}
 }
+function renderMonitorEvents(){$("monitorEvents").textContent=monitorVisibleEvents.join("\n")||"暂无变化事件";$("monitorEventCount").textContent="当前显示 "+monitorVisibleEvents.length+" 条 · 完整档案 "+monitorEventArchive.length+" 条";}
 function toggleMonitor(){
   if(monitorTimer!==null){clearInterval(monitorTimer);monitorTimer=null;$("toggleMonitor").textContent="开始监控";$("monitorState").textContent="已暂停";return;}
   if(selectedAcdId&& !$("monitorIds").value.trim())$("monitorIds").value=selectedAcdId;
-  monitorPrevious.clear();monitorEventLines=[];monitorHistory=[];
+  monitorPrevious.clear();
   $("toggleMonitor").textContent="暂停监控";$("monitorState").textContent="正在采样";
   refreshMonitor();monitorTimer=setInterval(refreshMonitor,500);
 }
+$("fillSelectedAcd").addEventListener("click",()=>{if(!selectedAcdId){copyNotice("请先在 ACD 对象浏览中选择对象",true);return;}$("monitorIds").value=selectedAcdId;copyNotice("已填入 ACD 0x"+selectedAcdId);});
+$("copyVisibleEvents").addEventListener("click",()=>copyText(monitorVisibleEvents.join("\n"),"当前显示事件 "));
+$("copyAllEvents").addEventListener("click",()=>copyText(monitorEventArchive.join("\n"),"完整事件档案 "));
+$("clearVisibleEvents").addEventListener("click",()=>{monitorVisibleEvents=[];renderMonitorEvents();copyNotice("当前事件显示已清空；完整档案未删除");});
+$("clearMonitorArchive").addEventListener("click",()=>{if(!confirm("确定新建实验档案？这会清除完整事件档案和采样快照，不能恢复。"))return;monitorEventArchive=[];monitorVisibleEvents=[];monitorHistory=[];monitorPrevious.clear();renderMonitorEvents();copyNotice("已新建空白实验档案");});
 $("toggleMonitor").addEventListener("click",toggleMonitor);
 $("exportMonitor").addEventListener("click",()=>{
-  const payload={exportedAt:new Date().toISOString(),ids:$("monitorIds").value,offsets:$("monitorOffsets").value,intervalMs:500,samples:monitorHistory,changes:monitorEventLines};
+  const payload={exportedAt:new Date().toISOString(),ids:$("monitorIds").value,offsets:$("monitorOffsets").value,intervalMs:500,samples:monitorHistory,changes:monitorEventArchive,visibleChanges:monitorVisibleEvents};
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
   const url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download="acd-monitor-"+new Date().toISOString().replace(/[:.]/g,"-")+".json";
   link.click();URL.revokeObjectURL(url);
 });
 $("refreshAcds").addEventListener("click",refreshAcds);
+renderMonitorEvents();
 refreshStatus();setInterval(refreshStatus,3000);setInterval(()=>{if(!$("acdsPage").classList.contains("hidden"))refreshAcds();},2500);
 </script>
 </body>
