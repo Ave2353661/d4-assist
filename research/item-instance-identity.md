@@ -64,7 +64,28 @@ InventoryLocationMessageData：
 
 这组结构说明：查询使用 Online_UUID 作为 tItemId，响应同时提供容器/槽位/格子位置以及一个 annItem。因此它可能把逻辑物品 ID 与 ACD 网络对象标识联系起来。实际含义、生命周期和是否一一对应仍需验证。
 
-### 4. DT_ACD_NETWORK_NAME
+### 4. annItem 是多种物品操作消息共用的网络对象标识字段
+
+进一步交叉核对 definitions.json 中所有名称包含 Item / Inventory 的消息定义后，发现 `DT_ACD_NETWORK_NAME` 并非只出现在物品位置查询中，而是被大量物品操作消息用来指定操作对象：
+
+- `InventoryRequestMoveMessage`：`annItem` 位于偏移 16；`tLocation` 位于偏移 24。
+- `InventoryRequestQuickMoveMessage`：`annItem` 位于偏移 16，`annOwner` 位于偏移 24。
+- `InventorySplitStackMessage`：`annItem` 位于偏移 16。
+- `InventoryStackTransferMessage`：`annItemSrc` 位于偏移 16，`annItemDest` 位于偏移 24。
+- `InventoryRequestUseMessage`：`annItemToUse` 位于偏移 16。
+- `InventoryRequestSocketMessage`：`annItemToSocket` 位于偏移 16，`annItemToSocketInto` 位于偏移 24。
+- `EnchantAffixMessage`、`TemperItemMessage`、`MasterworkItemMessage`、`ModifyItemMessage`：均包含位于偏移 16 的 `annItem`。
+- `GeneratorToItemResponseMessage`：响应同时包含 `tItemId`（偏移 24，`Online_UUID`）和 `ann`（偏移 40，`DT_ACD_NETWORK_NAME`）。
+
+这组交叉引用提供了比单个位置查询更强的静态证据：协议在移动、快速转移、拆分堆叠、堆叠转移、使用、镶嵌、重铸/制作等操作中，反复通过 ANN 类型字段指定物品对象；而生成响应结构同时返回 UUID 与 ANN 两种不同类型的标识。
+
+**当前可确认的结论仅限协议层：**
+1. `annItem` / `annItemSrc` / `annItemDest` 等字段使用 `DT_ACD_NETWORK_NAME`，是协议操作物品对象时使用的网络名称/引用字段。
+2. `GeneratorToItemResponseMessage` 同时携带 `tItemId : Online_UUID` 和 `ann : DT_ACD_NETWORK_NAME`，说明生成响应中存在两种不同类型的标识。
+3. 这支持将 `Online_UUID` 与 ANN 作为两条不同层级的身份线索继续追踪，但**尚不能证明** UUID 是永久物品 ID、ANN 是 ACD ID，或二者存在一一映射。
+4. 上述偏移均为序列化消息内偏移，不是客户端堆内存偏移。
+
+### 5. DT_ACD_NETWORK_NAME
 
 - Definition key/hash：2866333320（`0xAAD8C688`）
 - 类型：basic
@@ -73,7 +94,7 @@ InventoryLocationMessageData：
 
 因此它不是一个未解释的 8 字节块，而是一个 64 位有符号整数值。不要把它直接等同于当前 ACD 对象池中的 32 位 ACD ID：两者宽度不同，且目前没有数值对应、编码转换或对象映射证据。这里的 `int64_t` 只确认存储类型，不足以单独说明该值的业务语义。
 
-### 5. ItemDefinition 是模板定义，不是实例
+### 6. ItemDefinition 是模板定义，不是实例
 
 - Definition key/hash：3118959544
 - 类型：complex
@@ -113,17 +134,6 @@ InventoryLocationMessageData：
 - d4data definitions.json（master）：https://github.com/Ave2353661/d4data/blob/master/definitions.json
 - d4-assist research/client-memory.md（feature/acd-memory-workbench）：https://github.com/Ave2353661/d4-assist/blob/feature/acd-memory-workbench/research/client-memory.md
 - 本轮核对基于 definitions.json 中对应 definition key/hash 和字段列表。
-
-## 补充线索：聊天物品链接中的唯一标识
-
-公开资料提供了另一条可能直接观察物品标识的路径：
-
-- 2023 年的技术文章记录，Diablo IV 物品聊天链接的 URI 形式类似 `[ITEM NAME](d4://Item.UniqueIdentifier)`。该文章作者说明这是通过游戏聊天/客户端行为观察到的格式；它没有证明 URI 中的标识就是 Online_UUID。来源：https://blog.hypn.za.net/2023/03/25/diablo-4-chat-icons-and-colours/ 。
-- 2024 年 Reddit 社区报告称，在聊天输入框中先输入左方括号、再插入物品链接并删除前面的字符，可以在输入内容中看到链接代码及 UID。该方法属于社区观察，尚未在当前游戏版本复现。来源：https://www.reddit.com/r/diablo4/comments/1c60hvq 。
-
-这提供了一个低成本的候选实验：在聊天输入框中插入一件测试装备的链接，只查看未发送的草稿内容，记录 d4://Item. 后面的标识；对同一件装备在不同位置重复读取，再与另一件同模板装备比较。
-
-证据边界：聊天链接 URI 中的 UniqueIdentifier / UID 可能与 Online_UUID 有关，但目前没有证据证明两者是同一字段、同一编码或同一生命周期。不能将 URI 标识直接命名为 Online_UUID。
 
 ## TODO
 
