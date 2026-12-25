@@ -45,6 +45,9 @@ public static class RawDumpExporter
         int recordBytes,
         string directory)
     {
+        if (recordBytes % 4 != 0)
+            throw new ArgumentException("ACD record size must be divisible by 4 bytes.", nameof(recordBytes));
+
         using var writer = NewCsv(
             directory,
             "ACD.csv",
