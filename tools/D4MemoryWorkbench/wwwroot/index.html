@@ -210,14 +210,16 @@ $("copyAllAttributes").addEventListener("click",()=>copyText("ACD ID: 0x"+select
 $("copyRawHex").addEventListener("click",()=>copyText(window.currentRawHex||"","完整原始 HEX "));
 $("jumpRawOffset").addEventListener("click",()=>{const v=$("rawSearch").value.trim().replace(/^0x/i,"");if(!/^[0-9a-f]{1,3}$/i.test(v)){copyNotice("请输入有效偏移，例如 0x0D0",true);return;}const target="0x"+parseInt(v,16).toString(16).toUpperCase().padStart(3,"0"),lines=$("rawHex").textContent.split("\n"),index=lines.findIndex(x=>x.toUpperCase().startsWith(target));if(index<0){copyNotice("偏移超出当前原始槽位",true);return;}$("rawHex").scrollTop=index*(parseFloat(getComputedStyle($("rawHex")).lineHeight)||19);});
 $("rawSearch").addEventListener("keydown",e=>{if(e.key==="Enter")$("jumpRawOffset").click();});
-let monitorTimer=null,monitorPrevious=new Map(),monitorHistory=[],monitorEventArchive=[],monitorVisibleEvents=[];
+let monitorTimer=null,monitorPrevious=new Map(),monitorHistory=[],monitorEventArchive=[],monitorVisibleEvents=[],monitorRequestSequence=0;
 async function refreshMonitor(){
   const ids=$("monitorIds").value.trim(),offsets=$("monitorOffsets").value.trim();
+  const requestSequence=++monitorRequestSequence;
   const params=new URLSearchParams({offsets});
   if(ids)params.set("ids",ids);
   try{
     const response=await fetch("/api/monitor?"+params.toString(),{cache:"no-store"});
     const result=await response.json();
+    if(requestSequence!==monitorRequestSequence||ids!==$("monitorIds").value.trim()||offsets!==$("monitorOffsets").value.trim())return;
     if(!response.ok)throw new Error(result.message||"监控请求失败");
     const rows=result.rows||[],now=result.sampledAt||new Date().toISOString();
     $("monitorSampleTime").textContent=new Date(now).toLocaleTimeString();
@@ -231,7 +233,7 @@ async function refreshMonitor(){
     }).join("")||'<div class="muted">当前没有可读取的监控对象或偏移。</div>';
     renderMonitorEvents();
     monitorHistory.push({sampledAt:now,rows});
-  }catch(err){$("monitorState").textContent=err.message;}
+  }catch(err){if(requestSequence===monitorRequestSequence)$("monitorState").textContent=err.message;}
 }
 function renderMonitorEvents(){$("monitorEvents").textContent=monitorVisibleEvents.join("\n")||"暂无变化事件";$("monitorEventCount").textContent="当前显示 "+monitorVisibleEvents.length+" 条 · 完整档案 "+monitorEventArchive.length+" 条";}
 function toggleMonitor(){
@@ -241,7 +243,7 @@ function toggleMonitor(){
   $("toggleMonitor").textContent="暂停监控";$("monitorState").textContent="正在采样";
   refreshMonitor();monitorTimer=setInterval(refreshMonitor,500);
 }
-$("fillSelectedAcd").addEventListener("click",()=>{if(!selectedAcdId){copyNotice("请先在 ACD 对象浏览中选择对象",true);return;}$("monitorIds").value=selectedAcdId;copyNotice("已填入 ACD 0x"+selectedAcdId);});
+$("fillSelectedAcd").addEventListener("click",()=>{if(!selectedAcdId){copyNotice("请先在 ACD 对象浏览中选择对象",true);return;}const id=selectedAcdId;$("monitorIds").value=id;monitorRequestSequence++;monitorPrevious.clear();$("monitorRows").innerHTML='<div class="muted">正在读取 ACD 0x'+id+'…</div>';$("monitorSampleTime").textContent="等待新样本";$("monitorState").textContent="正在切换对象";refreshMonitor();copyNotice("已切换监控目标：ACD 0x"+id);});
 $("copyMonitorRows").addEventListener("click",()=>{const rows=[...$("monitorRows").querySelectorAll(".monitor-card")].map(x=>x.innerText.trim()).join("\n\n");copyText(rows,"当前监控样本 ");});
 $("monitorRows").addEventListener("click",e=>{const card=e.target.closest(".monitor-card");if(card)copyText(card.innerText.trim(),"字段值 ");});
 $("copyVisibleEvents").addEventListener("click",()=>copyText(monitorVisibleEvents.join("\n"),"当前显示事件 "));
