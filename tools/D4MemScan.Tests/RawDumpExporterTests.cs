@@ -73,6 +73,29 @@ public sealed class RawDumpExporterTests : IDisposable
     }
 
     [Fact]
+    public void ExportAll_Writes680ByteAcdAs170FourByteColumns()
+    {
+        var memory = new FakeMemoryReader();
+        const long acdSlot = 0x10000;
+        var raw = Enumerable.Range(0, 680).Select(i => (byte)i).ToArray();
+        memory.AddRegion(acdSlot, raw);
+
+        var acd = new AcdRecord(acdSlot, 0xA1, 0xB2, 1234, Vector3.Zero, 0);
+        RawDumpExporter.ExportAll(memory, [acd], [], 680, 0, _directory);
+
+        var lines = File.ReadAllLines(Path.Combine(_directory, "ACD.csv"));
+        var header = lines[0].Split(',');
+        var row = lines[1].Split(',');
+
+        Assert.Equal(179, header.Length); // 9 metadata columns + 170 raw columns
+        Assert.Equal(179, row.Length);
+        Assert.Equal("Offset_000", header[9]);
+        Assert.Equal("Offset_2A4", header[^1]);
+        Assert.Equal("00010203", row[9]);
+        Assert.Equal("A4A5A6A7", row[^1]);
+    }
+
+    [Fact]
     public void ExportAll_ReportsEmptyMaps()
     {
         var memory = new FakeMemoryReader();
