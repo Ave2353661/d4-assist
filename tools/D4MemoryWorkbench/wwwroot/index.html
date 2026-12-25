@@ -163,7 +163,7 @@ async function refreshAcds(){
     $("acdStride").textContent=engine.stride?engine.stride+" B":"—";
     $("acdSession").textContent=engine.state==="connected"?"已连接":engine.state==="discovering"?"发现中":"未连接";
     $("acdListTag").textContent=engine.message||"";
-    $("acdRows").innerHTML=items.map(a=>'<tr data-acd-id="'+a.id.toString(16).toUpperCase()+'" class="'+(selectedAcdId===a.id.toString(16).toUpperCase()?'selected':'')+'"><td>0x'+a.id.toString(16).toUpperCase()+'</td><td>'+a.actorSno+'</td><td>0x'+a.ractorId.toString(16).toUpperCase()+'</td><td>'+[a.x,a.y,a.z].map(n=>Number(n).toFixed(2)).join(" / ")+'</td><td>选择查看</td><td>'+(a.hasRActor?'已关联':'无 RActor')+'</td></tr>').join("")||'<tr><td colspan="6" class="muted">当前没有可读取的 ACD 对象。</td></tr>';
+    $("acdRows").innerHTML=items.map(a=>'<tr data-acd-id="'+a.id.toString(16).toUpperCase()+'" class="'+(selectedAcdId===a.id.toString(16).toUpperCase()?'selected':'')+'"><td>0x'+a.id.toString(16).toUpperCase()+'</td><td>'+a.actorSno+'</td><td>0x'+a.ractorId.toString(16).toUpperCase()+'</td><td>'+[a.x,a.y,a.z].map(n=>Number(n).toFixed(2)).join(" / ")+'</td><td>选择查看</td><td>'+(a.ractorMismatch?'ID/SNO 不一致':a.hasRActor?'已匹配':'无 RActor')+'</td></tr>').join("")||'<tr><td colspan="6" class="muted">当前没有可读取的 ACD 对象。</td></tr>';
     document.querySelectorAll("#acdRows tr[data-acd-id]").forEach(row=>row.addEventListener("click",()=>selectAcd(row.dataset.acdId)));
     if(selectedAcdId!==null&&!items.some(a=>a.id.toString(16).toUpperCase()===selectedAcdId))selectedAcdId=null;
   }catch(err){$("acdListTag").textContent=err.message;}
