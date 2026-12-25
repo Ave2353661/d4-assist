@@ -49,7 +49,9 @@ public static class RawDumpExporter
             directory,
             "ACD.csv",
             "ACD_ID,RActor_ID,Actor_SNO,SlotAddress,AttributesAddress," +
-            "PositionX,PositionY,PositionZ,RawRead,RawSlotHex");
+            "PositionX,PositionY,PositionZ,RawRead," +
+            string.Join(",", Enumerable.Range(0, recordBytes / 4)
+                .Select(i => $"Offset_{i * 4:X3}")));
 
         int count = 0;
         int rawFailures = 0;
@@ -76,8 +78,20 @@ public static class RawDumpExporter
                 F(acd.Position.X),
                 F(acd.Position.Y),
                 F(acd.Position.Z),
-                ok.ToString(),
-                ok ? Convert.ToHexString(raw) : "");
+                ok.ToString());
+
+            if (ok)
+            {
+                for (int offset = 0; offset < raw.Length; offset += 4)
+                    writer.Write("," + Convert.ToHexString(raw, offset, 4));
+            }
+            else
+            {
+                for (int offset = 0; offset < recordBytes; offset += 4)
+                    writer.Write(",");
+            }
+
+            writer.WriteLine();
 
             count++;
         }
