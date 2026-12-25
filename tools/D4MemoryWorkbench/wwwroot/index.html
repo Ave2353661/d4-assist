@@ -34,7 +34,12 @@ h1{font-size:22px;margin:0 0 5px}.subtitle{color:var(--muted);font-size:12px}
 #explorer{width:100%;height:calc(100vh - 130px);min-height:760px;border:1px solid var(--line);border-radius:12px;background:#0a0f16}
 .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);background:#111d29;position:sticky;top:0}tr[data-acd-id]{cursor:pointer}tr[data-acd-id]:hover{background:#172b3c}tr.selected{background:#17364b}pre.raw{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.65 Consolas,monospace;color:#b9e8ff;background:#090f16;padding:14px;border-radius:9px;max-height:520px;overflow:auto}.muted{color:var(--muted)}
 .monitor-input{width:100%;background:#0b131d;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px;font:12px Consolas,monospace}.monitor-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.changed{color:#ffd58a;font-weight:700}
-.hidden{display:none!important}.statusline{display:flex;gap:9px;align-items:center;color:var(--muted);font-size:12px;margin-top:10px}
+.hidden{display:none!important}
+.copyable{font:inherit;color:inherit;background:transparent;border:0;padding:2px 4px;border-radius:5px;cursor:pointer;text-align:left}.copyable:hover{background:#23435a;color:#bceaff}
+.mini-action{background:#172b3b;border:1px solid #2d526b;color:#bceaff;border-radius:7px;padding:6px 9px;font:inherit;font-size:11px;cursor:pointer}
+.event-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.event-tools button{background:#172b3b;border:1px solid #2d526b;color:#bceaff;border-radius:7px;padding:7px 10px;font:inherit;font-size:11px;cursor:pointer}.event-tools button.danger{background:#352025;border-color:#70404a;color:#ffc0c0}
+.modal-backdrop{position:fixed;inset:0;background:#02060bd9;z-index:50;display:grid;place-items:center;padding:22px}.modal{width:min(900px,96vw);max-height:88vh;overflow:auto;background:#111c28;border:1px solid #35516b;border-radius:14px;padding:18px;box-shadow:0 24px 80px #000b}.modal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:-18px;background:#111c28;padding:4px 0 12px;z-index:2}
+.statusline{display:flex;gap:9px;align-items:center;color:var(--muted);font-size:12px;margin-top:10px}
 .kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px;font-size:12px;margin-top:12px}.kv span:nth-child(odd){color:var(--muted)}.kv span:nth-child(even){overflow-wrap:anywhere}
 @media(max-width:1050px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.shell{grid-template-columns:205px minmax(0,1fr)}main{padding:20px}}
 @media(max-width:720px){.shell{display:block}aside{border-right:0;border-bottom:1px solid var(--line)}nav{grid-template-columns:repeat(2,1fr)}.aside-note{display:none}.cards,.grid2{grid-template-columns:1fr 1fr}main{padding:16px}.top{margin-bottom:14px}}
@@ -95,12 +100,12 @@ h1{font-size:22px;margin:0 0 5px}.subtitle{color:var(--muted);font-size:12px}
       <div class="card"><div class="k">SESSION</div><div class="v" id="acdSession">等待</div><div class="hint">只读读取状态</div></div>
     </div>
     <div class="panel">
-      <div class="panel-head"><h2>对象池</h2><span class="tag" id="acdListTag">等待连接</span></div>
+      <div class="panel-head"><h2>对象池</h2><span class="tag" id="acdListTag">等待连接</span></div><div class="toolbar-row"><input id="acdSearch" type="search" placeholder="搜索 ACD ID / Actor SNO / RActor ID"><button class="mini-action" id="copyAcdList">复制当前列表</button><span class="muted" id="acdFilterCount"></span></div>
       <div class="table-wrap"><table><thead><tr><th>ACD ID</th><th>Actor SNO</th><th>RActor ID</th><th>位置 X / Y / Z</th><th>属性</th><th>关联</th></tr></thead><tbody id="acdRows"><tr><td colspan="6" class="muted">等待内存读取引擎建立连接。</td></tr></tbody></table></div>
     </div>
     <div class="grid2">
-      <div class="panel"><div class="panel-head"><h2>原始 HEX</h2><span class="tag">只读</span></div><p id="rawHint">选择一个 ACD 对象查看其完整原始槽位数据。</p><pre id="rawHex" class="raw">尚未选择对象</pre></div>
-      <div class="panel"><div class="panel-head"><h2>属性列表</h2><span class="tag">实时属性容器</span></div><div class="table-wrap"><table><thead><tr><th>属性 ID / 名称</th><th>参数</th><th>原始值</th><th>解释值</th><th>Map</th></tr></thead><tbody id="attributeRows"><tr><td colspan="5" class="muted">选择一个 ACD 对象。</td></tr></tbody></table></div></div>
+      <div class="panel"><div class="panel-head"><h2>原始 HEX</h2><span class="tag">只读 · 完整对象池槽位</span></div><p id="rawHint">选择一个 ACD 对象查看其完整原始槽位数据。</p><div class="toolbar-row"><button class="mini-action" id="copyRawHex">复制完整 HEX</button><input id="rawSearch" type="search" placeholder="定位偏移，例如 0x0D0" style="max-width:220px"><button class="mini-action" id="jumpRawOffset">定位</button></div><pre id="rawHex" class="raw">尚未选择对象</pre></div>
+      <div class="panel"><div class="panel-head"><h2>属性列表</h2><button class="action" id="openAttributes" disabled>打开属性窗口</button></div><p class="muted">选择 ACD 后打开窗口查看全部属性，并一次复制完整内容。</p><div id="attributeSummary" class="muted" style="margin-top:12px">选择一个 ACD 对象。</div></div>
     </div>
   </section>
   <section id="monitorPage" class="hidden">
@@ -110,12 +115,12 @@ h1{font-size:22px;margin:0 0 5px}.subtitle{color:var(--muted);font-size:12px}
         <div><label class="muted" for="monitorIds">ACD ID（十六进制，逗号分隔；留空监控当前前 20 个）</label><input id="monitorIds" class="monitor-input" placeholder="例如：80009,8000A"></div>
         <div><label class="muted" for="monitorOffsets">偏移列表（十六进制，逗号分隔）</label><input id="monitorOffsets" class="monitor-input" value="0x064,0x0D0,0x0C8"></div>
       </div>
-      <div class="monitor-actions"><button class="action" id="toggleMonitor">开始监控</button><button class="action" id="exportMonitor">导出监控样本 JSON</button><span class="muted" id="monitorHint">采样间隔：500 ms · 单次最多 20 个对象、50 个偏移</span></div>
+      <div class="monitor-actions"><button class="action" id="toggleMonitor">开始监控</button><button class="action" id="fillSelectedAcd">填入当前选中 ACD</button><button class="action" id="exportMonitor">导出完整监控样本 JSON</button><span class="muted" id="monitorHint">采样间隔：500 ms · 单次最多 20 个对象、50 个偏移</span></div>
     </div>
     <div class="panel"><div class="panel-head"><h2>当前字段值</h2><span class="tag" id="monitorSampleTime">尚无样本</span></div>
       <div class="table-wrap"><table><thead><tr><th>ACD ID</th><th>偏移</th><th>原始 HEX</th><th>UInt32</th><th>Int32</th><th>Float32</th><th>变化</th></tr></thead><tbody id="monitorRows"><tr><td colspan="7" class="muted">设置对象和偏移后开始监控。</td></tr></tbody></table></div>
     </div>
-    <div class="panel"><div class="panel-head"><h2>变化事件</h2><span class="tag">最近 100 条</span></div><pre id="monitorEvents" class="raw">暂无变化事件</pre></div>
+    <div class="panel"><div class="panel-head"><h2>变化事件</h2><span class="tag" id="monitorEventCount">当前显示 0 条 · 完整档案 0 条</span></div><div class="event-tools"><button id="copyVisibleEvents">复制当前显示</button><button id="clearVisibleEvents">清除显示</button><button id="copyAllEvents">复制完整事件档案</button><button id="clearMonitorArchive" class="danger">新建实验档案</button></div><p class="muted">清除显示只清空当前展示区；完整事件档案与采样快照继续保留，并包含在导出文件中。</p><pre id="monitorEvents" class="raw">暂无变化事件</pre></div>
   </section>
   <section id="explorerPage" class="hidden">
     <div class="top"><div><h1>680B 字段分析</h1><div class="subtitle">原版 ACD Memory Explorer v3 · 交互逻辑与字段编辑功能保留</div></div><button class="action" id="backOverview">返回工作台总览</button></div>
@@ -123,6 +128,7 @@ h1{font-size:22px;margin:0 0 5px}.subtitle{color:var(--muted);font-size:12px}
   </section>
 </main>
 </div>
+<div id="attributeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"><div class="modal"><div class="modal-head"><div><h2 id="attributeModalTitle">ACD 属性详情</h2><div class="muted" id="attributeModalHint"></div></div><div class="event-tools"><button id="copyAllAttributes">复制全部属性</button><button id="closeAttributes">关闭</button></div></div><div class="table-wrap"><table><thead><tr><th>属性内部名称</th><th>属性 ID</th><th>参数</th><th>原始值</th><th>解释值</th><th>Map</th></tr></thead><tbody id="attributeRows"><tr><td colspan="6" class="muted">选择一个 ACD 对象。</td></tr></tbody></table></div></div></div>
 <script>
 const $=id=>document.getElementById(id);
 function showPage(page){
