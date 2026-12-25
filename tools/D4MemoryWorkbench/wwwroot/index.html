@@ -31,7 +31,7 @@ h1{font-size:22px;margin:0 0 5px}.subtitle{color:var(--muted);font-size:12px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .action{background:#17364b;border:1px solid #286080;color:#bceaff;border-radius:8px;padding:9px 12px;cursor:pointer;font:inherit;font-size:12px}
 .action:hover{background:#1b4560}
-#explorer{width:100%;height:calc(100vh - 130px);min-height:760px;border:1px solid var(--line);border-radius:12px;background:#0a0f16}\n.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);background:#111d29;position:sticky;top:0}tr[data-acd-id]{cursor:pointer}tr[data-acd-id]:hover{background:#172b3c}tr.selected{background:#17364b}pre.raw{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.65 Consolas,monospace;color:#b9e8ff;background:#090f16;padding:14px;border-radius:9px;max-height:520px;overflow:auto}.muted{color:var(--muted)}
+#explorer{width:100%;height:calc(100vh - 130px);min-height:760px;border:1px solid var(--line);border-radius:12px;background:#0a0f16}\n.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);background:#111d29;position:sticky;top:0}tr[data-acd-id]{cursor:pointer}tr[data-acd-id]:hover{background:#172b3c}tr.selected{background:#17364b}pre.raw{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.65 Consolas,monospace;color:#b9e8ff;background:#090f16;padding:14px;border-radius:9px;max-height:520px;overflow:auto}.muted{color:var(--muted)}\n.monitor-input{width:100%;background:#0b131d;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px;font:12px Consolas,monospace}.monitor-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.changed{color:#ffd58a;font-weight:700}
 .hidden{display:none!important}.statusline{display:flex;gap:9px;align-items:center;color:var(--muted);font-size:12px;margin-top:10px}
 .kv{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px;font-size:12px;margin-top:12px}.kv span:nth-child(odd){color:var(--muted)}.kv span:nth-child(even){overflow-wrap:anywhere}
 @media(max-width:1050px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.shell{grid-template-columns:205px minmax(0,1fr)}main{padding:20px}}
@@ -46,7 +46,7 @@ h1{font-size:22px;margin:0 0 5px}.subtitle{color:var(--muted);font-size:12px}
     <button class="active" data-page="overview">工作台总览</button>
     <button data-page="explorer">680B 字段分析</button>
     <button data-page="acds">ACD 对象浏览</button>
-    <button disabled title="下一阶段接入">实时字段监控 · 开发中</button>
+    <button data-page="monitor">实时字段监控</button>
     <button disabled title="后续阶段">实验与快照 · 规划中</button>
   </nav></div>
   <div class="aside-note">独立运行，不依赖奈非天之眼。游戏内存读取保持只读；原始字节与数值解释分开保存。</div>
@@ -101,6 +101,20 @@ h1{font-size:22px;margin:0 0 5px}.subtitle{color:var(--muted);font-size:12px}
       <div class="panel"><div class="panel-head"><h2>属性列表</h2><span class="tag">实时属性容器</span></div><div class="table-wrap"><table><thead><tr><th>属性 ID / 名称</th><th>参数</th><th>原始值</th><th>解释值</th><th>Map</th></tr></thead><tbody id="attributeRows"><tr><td colspan="5" class="muted">选择一个 ACD 对象。</td></tr></tbody></table></div></div>
     </div>
   </section>
+  <section id="monitorPage" class="hidden">
+    <div class="top"><div><h1>实时字段监控</h1><div class="subtitle">对选定 ACD 对象读取指定偏移；每个 DWORD 同时显示多种数值解释，不预设字段语义</div></div><span class="tag" id="monitorState">已暂停</span></div>
+    <div class="panel">
+      <div class="grid2">
+        <div><label class="muted" for="monitorIds">ACD ID（十六进制，逗号分隔；留空监控当前前 20 个）</label><input id="monitorIds" class="monitor-input" placeholder="例如：80009,8000A"></div>
+        <div><label class="muted" for="monitorOffsets">偏移列表（十六进制，逗号分隔）</label><input id="monitorOffsets" class="monitor-input" value="0x064,0x0D0,0x0C8"></div>
+      </div>
+      <div class="monitor-actions"><button class="action" id="toggleMonitor">开始监控</button><button class="action" id="exportMonitor">导出监控样本 JSON</button><span class="muted" id="monitorHint">采样间隔：500 ms · 单次最多 20 个对象、50 个偏移</span></div>
+    </div>
+    <div class="panel"><div class="panel-head"><h2>当前字段值</h2><span class="tag" id="monitorSampleTime">尚无样本</span></div>
+      <div class="table-wrap"><table><thead><tr><th>ACD ID</th><th>偏移</th><th>原始 HEX</th><th>UInt32</th><th>Int32</th><th>Float32</th><th>变化</th></tr></thead><tbody id="monitorRows"><tr><td colspan="7" class="muted">设置对象和偏移后开始监控。</td></tr></tbody></table></div>
+    </div>
+    <div class="panel"><div class="panel-head"><h2>变化事件</h2><span class="tag">最近 100 条</span></div><pre id="monitorEvents" class="raw">暂无变化事件</pre></div>
+  </section>
   <section id="explorerPage" class="hidden">
     <div class="top"><div><h1>680B 字段分析</h1><div class="subtitle">原版 ACD Memory Explorer v3 · 交互逻辑与字段编辑功能保留</div></div><button class="action" id="backOverview">返回工作台总览</button></div>
     <iframe id="explorer" title="ACD Memory Explorer v3" src="/explorer.html"></iframe>
@@ -111,7 +125,7 @@ h1{font-size:22px;margin:0 0 5px}.subtitle{color:var(--muted);font-size:12px}
 const $=id=>document.getElementById(id);
 function showPage(page){
   $("overview").classList.toggle("hidden",page!=="overview");
-  $("explorerPage").classList.toggle("hidden",page!=="explorer");\n  $("acdsPage").classList.toggle("hidden",page!=="acds");\n  if(page==="acds") refreshAcds();
+  $("explorerPage").classList.toggle("hidden",page!=="explorer");\n  $("acdsPage").classList.toggle("hidden",page!=="acds");\n  $("monitorPage").classList.toggle("hidden",page!=="monitor");\n  if(page==="acds") refreshAcds();
   document.querySelectorAll("nav button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
 }
 document.querySelectorAll("nav button[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
@@ -161,6 +175,44 @@ async function selectAcd(id){
     $('attributeRows').innerHTML=attributes.map(a=>'<tr><td>'+escapeHtml(a.name)+'<br><span class="muted">0x'+a.id.toString(16).toUpperCase()+'</span></td><td>'+(a.parameter===-1?'—':'0x'+a.parameter.toString(16).toUpperCase())+'</td><td>'+a.rawValue+'</td><td>'+escapeHtml(a.value)+'</td><td>'+a.map+'</td></tr>').join('')||'<tr><td colspan="5" class="muted">该对象当前没有可读取的属性项。</td></tr>';
   }catch(err){$('rawHint').textContent=err.message;$('rawHex').textContent='';$('attributeRows').innerHTML='<tr><td colspan="5" class="muted">属性读取失败。</td></tr>';}
 }
+let monitorTimer=null,monitorPrevious=new Map(),monitorHistory=[],monitorEventLines=[];
+async function refreshMonitor(){
+  const ids=$("monitorIds").value.trim(),offsets=$("monitorOffsets").value.trim();
+  const params=new URLSearchParams({offsets});
+  if(ids)params.set("ids",ids);
+  try{
+    const response=await fetch("/api/monitor?"+params.toString(),{cache:"no-store"});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.message||"监控请求失败");
+    const rows=result.rows||[],now=result.sampledAt||new Date().toISOString();
+    $("monitorSampleTime").textContent=new Date(now).toLocaleTimeString();
+    $("monitorRows").innerHTML=rows.map(r=>{
+      const key=r.acdId+":"+r.offset,old=monitorPrevious.get(key),changed=old!==undefined&&old!==r.hex;
+      if(changed)monitorEventLines.unshift("["+new Date(now).toLocaleTimeString()+"] ACD 0x"+r.acdId.toString(16).toUpperCase()+" "+r.offset+": "+old+" → "+r.hex);
+      monitorPrevious.set(key,r.hex);
+      return '<tr><td>0x'+r.acdId.toString(16).toUpperCase()+'</td><td>'+r.offset+'</td><td>'+r.hex+'</td><td>'+r.uint32+'</td><td>'+r.int32+'</td><td>'+Number(r.float32).toPrecision(8)+'</td><td class="'+(changed?'changed':'muted')+'">'+(changed?'已变化':'—')+'</td></tr>';
+    }).join("")||'<tr><td colspan="7" class="muted">当前没有可读取的字段样本。确认游戏进程与 ACD ID。</td></tr>';
+    monitorEventLines=monitorEventLines.slice(0,100);
+    $("monitorEvents").textContent=monitorEventLines.join("\\n")||"暂无变化事件";
+    monitorHistory.push({sampledAt:now,rows});
+    if(monitorHistory.length>200)monitorHistory.shift();
+  }catch(err){$("monitorState").textContent=err.message;}
+}
+function toggleMonitor(){
+  if(monitorTimer!==null){clearInterval(monitorTimer);monitorTimer=null;$("toggleMonitor").textContent="开始监控";$("monitorState").textContent="已暂停";return;}
+  if(selectedAcdId&& !$("monitorIds").value.trim())$("monitorIds").value=selectedAcdId;
+  monitorPrevious.clear();monitorEventLines=[];monitorHistory=[];
+  $("toggleMonitor").textContent="暂停监控";$("monitorState").textContent="正在采样";
+  refreshMonitor();monitorTimer=setInterval(refreshMonitor,500);
+}
+$("toggleMonitor").addEventListener("click",toggleMonitor);
+$("exportMonitor").addEventListener("click",()=>{
+  const payload={exportedAt:new Date().toISOString(),ids:$("monitorIds").value,offsets:$("monitorOffsets").value,intervalMs:500,samples:monitorHistory,changes:monitorEventLines};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download="acd-monitor-"+new Date().toISOString().replace(/[:.]/g,"-")+".json";
+  link.click();URL.revokeObjectURL(url);
+});
 $("refreshAcds").addEventListener("click",refreshAcds);
 refreshStatus();setInterval(refreshStatus,3000);setInterval(()=>{if(!$("acdsPage").classList.contains("hidden"))refreshAcds();},2500);
 </script>
