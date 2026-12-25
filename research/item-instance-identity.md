@@ -290,7 +290,7 @@ InventoryLocationMessageData：
 - Actor SNO：`226199`，对应 `TRS_sets51`。
 - `arForcedAffixes` 恰有两项：
   - Affix SNO `578920`，Group `104`（Affix），名称 `Chest_Unique_Sorc_002`。
-  - Affix SNO `1829592`，Group `104)（Affix），名称 `S04_Life`。
+  - Affix SNO `1829592`，Group `104`（Affix），名称 `S04_Life`。
 - ItemDefinition 顶层的 `snoPower` 是 null；因此不能说物品定义直接通过 `snoPower` 字段挂载威能。威能关联是在第一项固定 AffixDefinition 内定义的。
 
 ### 2. AffixDefinition 将固定词缀链接到威能
@@ -299,27 +299,27 @@ InventoryLocationMessageData：
 
 - Affix SNO：`578920`，Group `104`。
 - `snoPassivePower`：
-  - Power SNO：`418018)。
-  - Power Group：`29)。
+  - Power SNO：`418018`。
+  - Power Group：`29`。
   - 目标文件：`base/meta/Power/Chest_Unique_Sorc_002.pow`。
   - Power 名称：`Chest_Unique_Sorc_002`。
-- Affix 的 `ptItemAffixAttributes` 使用属性 `Affix_Value_1)，公式为 `FloatRandomRangeWithIntervalUniqueAffixPityBonus(10, 40, 50)`；`arStaticValues` 为 `[8]`。
+- Affix 的 `ptItemAffixAttributes` 使用属性 `Affix_Value_1`，公式为 `FloatRandomRangeWithIntervalUniqueAffixPityBonus(10, 40, 50``；`arStaticValues` 为 `[8]`。
 - 这表明 578920 不只是一个普通属性词缀：它还明确关联到被动威能 418018。公式与静态值记录在定义中，但其在当前版本客户端 UI 的最终显示/数值呈现仍需结合游戏端验证。
 
 ### 3. PowerDefinition 的结构核对
 
 文件：`json/base/meta/Power/Chest_Unique_Sorc_002.pow.json`
 
-- Power SNO：`418018)，Group `29)（Power）。
-- `bIsPassive = 1)。
+- Power SNO：`418018`，Group `29`（Power）。
+- `bIsPassive = 1`。
 - `snoClassRequirement` 指向 Sorcerer。
 - `ptScriptFormulas` 包含：
-  - `0.1)
-  - `4)
-  - `Affix_Value_1#Chest_Unique_Sorc_002 / 100)
+  - `0.1`
+  - `4`
+  - `Affix_Value_1#Chest_Unique_Sorc_002 / 100`
   - 对应的 PowerTag tuning 公式
   - 对应 Affix 静态值的引用
-- 这与 AffixDefinition 的 `snoPassivePower = 418018) 相互吻合。该文件是被动威能定义；脚本公式的完整游戏行为不应仅凭字段名自行扩写。
+- 这与 AffixDefinition 的 `snoPassivePower = 418018` 相互吻合。该文件是被动威能定义；脚本公式的完整游戏行为不应仅凭字段名自行扩写。
 
 ### 4. 五件样本全部命中两项固定 Affix
 
@@ -333,14 +333,14 @@ InventoryLocationMessageData：
 | `0x00080005` | 578920 | 1829592 | 两项均匹配 |
 | `0x0018005E` | 578920 | 1829592 | 两项均匹配 |
 
-因此，五件样本不仅在 `ACD+0x64` 命中 Item SNO `418017)，还在 Affix 区同时命中 ItemDefinition 声明的两项固定 Affix；其中 `578920` 又经 AffixDefinition 直接链接到 Power SNO `418018)。
+因此，五件样本不仅在 `ACD+0x64` 命中 Item SNO `418017`，还在 Affix 区同时命中 ItemDefinition 声明的两项固定 Affix；其中 `578920` 又经 AffixDefinition 直接链接到 Power SNO `418018`。
 
 ### 5. 当前可以作出的身份验证结论
 
 对这五条 ACD 记录，已完成两条互相独立、且与静态定义对应的身份核验链：
 
-1. **物品定义链**：`ACD+0x64 = 49 E1 60 06` → Group `0x49 = 73 (Item)`，低 24 位小端序 `E1 60 06 = 418017)；并且 Actor SNO `226199) 与 ItemDefinition 的 `snoActor` 一致。
-2. **固定威能链**：ItemDefinition `arForcedAffixes` → Affix `578920) → `snoPassivePower` → Power `418018)；五件 ACD 的 Affix 槽均实际包含 `578920)，并且也都包含第二项固定 Affix `1829592)。
+1. **物品定义链**：`ACD+0x64 = 49 E1 60 06` → Group `0x49 = 73 (Item``，低 24 位小端序 `E1 60 06 = 418017`；并且 Actor SNO `226199` 与 ItemDefinition 的 `snoActor` 一致。
+2. **固定威能链**：ItemDefinition `arForcedAffixes` → Affix `578920` → `snoPassivePower` → Power `418018`；五件 ACD 的 Affix 槽均实际包含 `578920`，并且也都包含第二项固定 Affix `1829592`。
 
 **结论：五件样本均通过 Item SNO + Actor SNO + 两项固定 Affix + 固定 Affix 所链接的被动威能定义这组静态数据核验。** 这是比单看 Item SNO 更强的装备定义/固定威能一致性验证。
 
