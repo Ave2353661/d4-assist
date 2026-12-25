@@ -53,19 +53,6 @@ public sealed class GameMemorySession : BackgroundService
             {
                 actorsByAcd.TryGetValue(a.Id, out var actor);
                 var hasActor = actorsByAcd.ContainsKey(a.Id);
-                var attributes = _attributeNames is null
-                    ? Array.Empty<object>()
-                    : AcdAttributeReader.Read(_reader!, a.AttributesAddress)
-                        .Select(x => (object)new
-                        {
-                            id = x.AttributeId,
-                            name = _attributeNames.NameOf(x.AttributeId) ?? $"0x{x.AttributeId:X}",
-                            parameter = x.Parameter,
-                            kind = x.Kind,
-                            rawValue = $"0x{x.RawValue:X8}",
-                            value = x.FormattedValue,
-                            map = x.Map
-                        }).ToArray();
                 return new
                 {
                     id = a.Id,
@@ -79,10 +66,30 @@ public sealed class GameMemorySession : BackgroundService
                     hasRActor = hasActor,
                     ractorPlacement = hasActor ? actor.Placement : (int?)null,
                     ractorWorldId = hasActor ? actor.WorldId : (uint?)null,
-                    ractorSceneId = hasActor ? actor.SceneId : (uint?)null,
-                    attributes
+                    ractorSceneId = hasActor ? actor.SceneId : (uint?)null
                 };
             }).ToArray();
+        }
+    }
+
+    public object? ReadAttributes(uint acdId)
+    {
+        lock (_gate)
+        {
+            if (_reader is null || _acds is null || _attributeNames is null
+                || !_acds.TryGet(acdId, out var record))
+                return null;
+            return AcdAttributeReader.Read(_reader, record.AttributesAddress)
+                .Select(x => new
+                {
+                    id = x.AttributeId,
+                    name = _attributeNames.NameOf(x.AttributeId) ?? $"0x{x.AttributeId:X}",
+                    parameter = x.Parameter,
+                    kind = x.Kind,
+                    rawValue = $"0x{x.RawValue:X8}",
+                    value = x.FormattedValue,
+                    map = x.Map
+                }).ToArray();
         }
     }
 
