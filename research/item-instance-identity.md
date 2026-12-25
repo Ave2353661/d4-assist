@@ -129,11 +129,11 @@ InventoryLocationMessageData：
 ### 当前结论与边界
 
 1. 在上述两组独立样本中，ACD `+0x50` 的 Actor SNO 与 ItemDefinition 的 `snoActor` 一致；ACD `+0x65..+0x67` 的三个字节又与 ItemDefinition `__snoID__` 一致。这是 ACD 记录内物品定义编号的交叉验证证据。
-2. 对本次 336 条 ACD 扫描记录统计：302 条 `Offset_064` 以 `49` 开头，且这 302 条的 RActor ID 全为 `0xFFFFFFFF`；另有 1 条以 `4A` 开头且有有效 RActor ID，33 条为 `FFFFFFFF` 且有有效 RActor ID。
-3. `Offset_064` 的首字节 `0x49` 在这些无 RActor 记录中的作用尚未解释；目前只确认其后 `+0x65..+0x67` 的 24 位小端值与上述 ItemDefinition SNO 对应。不能把 `0x49` 擅自解释为标志位或字段类型。
+2. d4data 的 ItemDefinition 属于 SNO group 73，因此组编号十进制 73 即 `0x49`。两组样本的 `Offset_064` 四字节均符合 `[SNO group byte][24-bit little-endian SNO id]`：`49 E1 60 06` = group 73 / Item / SNO 418017；`49 ED E9 13` = group 73 / Item / SNO 1305069。这与 `DT_SNO` 的 4 字节总长度相符，并且在两种独立 ItemDefinition 上均得到交叉验证。
+3. 对本次 336 条 ACD 扫描记录统计：302 条 `Offset_064` 以 `49` 开头，且这 302 条的 RActor ID 全为 `0xFFFFFFFF`；另有 1 条以 `4A` 开头且有有效 RActor ID，33 条为 `FFFFFFFF` 且有有效 RActor ID。单独的 `4A` 记录暂不解释，不能仅凭首字节推断其组语义。
 4. `418017` 是 ItemDefinition 的模板编号，不是单件装备的唯一实例 ID。五条不同 ACD 记录都携带相同的 `418017`，正说明它只能识别物品定义/种类，不能区分五件同类型装备。
 5. 同一 Actor SNO `226199` 还被另一 ItemDefinition `Chest_Unique_Sorc_100_x2.itm.json`（SNO `2587855`）引用，进一步说明 Actor SNO 本身也不能代替 ItemDefinition SNO。
-6. `DT_SNO` 的静态基本类型定义为 4 字节 `uint32_t`；但当前 ACD 样本呈现为 `0x64` 的前缀字节加 `0x65..0x67` 三字节匹配值。完整内存编码方式、前缀含义及是否存在额外打包规则仍待验证。
+6. `DT_SNO` 的静态基本类型定义为 4 字节 `uint32_t`。本次已验证的 Item 组 SNO 在 ACD 中呈现为 1 字节组编号 `0x49` + 3 字节小端 SNO id；该组合解释适用于本次两个已交叉核对的 ItemDefinition 样本。其他 SNO 组的字节布局仍需独立验证。
 7. 因此，`+0x65..+0x67` 可作为本批样本的 ItemDefinition SNO 定位线索，但不能作为装备实例身份证。实例身份仍需继续追查 `Online_UUID`、ANN 或其他实例级凭据。
 
 ## 与现有 ACD / RActor 研究的关系
