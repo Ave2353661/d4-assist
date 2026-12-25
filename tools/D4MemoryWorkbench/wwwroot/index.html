@@ -164,7 +164,40 @@ async function refreshStatus(){
   }
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-const attributeDescriptions={Item_Enchantment_Cost:"物品附魔相关费用；具体计算和触发规则尚待验证。",Item_Base_Cost:"物品基础费用相关数值；具体用途尚待验证。",Item_Equipped:"物品是否处于已装备状态。",Seed:"物品随机生成种子，用于区分随机生成结果。",Item_Quality_Level:"物品品质等级相关数值；具体枚举映射尚待核对。",Gizmo_Has_Been_Operated:"交互物件是否已经被操作。"};
+const attributeDescriptions={
+  Item_Enchantment_Cost:"物品附魔相关费用；具体计算和触发规则尚待验证。",
+  Item_Base_Cost:"物品基础费用相关数值；具体用途尚待验证。",
+  Item_Equipped:"物品是否处于已装备状态。",
+  Seed:"物品随机生成种子；样本标识数据，不应与装备属性数值混为一谈。",
+  Item_Quality_Level:"物品品质等级相关属性。",
+  Item_Refinement:"精炼进度相关属性；样本曾记录 25/30。",
+  Item_Bound_To_ACD:"与 ACD 绑定关系有关的属性；具体语义保持保守。",
+  Item_Power:"物品强度。",
+  Item_Power_Bonus:"物品强度加成。",
+  Item_Power_Total:"物品总强度。",
+  Affix_Value_1:"词缀数值槽 1；需结合对应词缀节点解释。",
+  Affix_Value_2:"词缀数值槽 2；需结合对应词缀节点解释。",
+  Legendary_Affix_Equipped:"已装备传奇威能标识。",
+  Legendary_Affix_Rank:"传奇威能等级；样本中曾见 16 与 8。",
+  Flat_Hitpoints_Max_Bonus_Unscaled_By_Player_Health:"未按玩家生命值缩放的生命上限固定加成；末日使者独立样本观察值 2200。",
+  Hitpoints_Max_Percent_Bonus:"生命上限百分比加成；末日使者独立样本约 0.14990234375。",
+  Item_Affix_Bonus_Per_Magic_Type:"按魔法类型区分的物品词缀加成；末日使者独立样本 Parameter=2、约 0.3。",
+  Weapon_Damage_Min:"武器最小伤害；样本观察值 1413（末日使者独立样本）及 1151（六件样本之一）。",
+  Willpower:"意志力属性；当前记录未恢复其 Attribute ID。",
+  Crit_Percent_Bonus:"暴击几率百分比加成；当前记录未恢复其 Attribute ID。",
+  Armor:"护甲属性；样本观察值 2505 / 2805，当前记录未恢复其 Attribute ID。",
+  Thorns_Flat:"荆棘固定值；样本观察值 1776.35，当前记录未恢复其 Attribute ID。",
+  Resistance:"抗性属性；元素参数与 Attribute ID 应分别保留。",
+  Power_Cooldown_Reduction_Percent_All:"所有技能冷却时间缩短百分比；样本观察值 0.0999756。",
+  Weapon_Damage_Delta:"武器伤害差值；样本观察值 576。",
+  Effective_Weapon_Damage_Min:"有效武器最小伤害；当前记录未恢复其 Attribute ID。",
+  Effective_Weapon_Damage_Delta:"有效武器伤害差值；当前记录未恢复其 Attribute ID。",
+  Item_Durability_Percent:"物品耐久百分比；当前记录未恢复其 Attribute ID。",
+  Requirement:"需求条件相关属性；历史节点出现 Parameter=0x2A，参数维度不可丢弃。",
+  Multiplicative_Damage_Type_Percent_Bonus:"按伤害类型区分的乘法百分比加成；历史节点出现 Parameter=5。",
+  Item_Masterwork_Rank:"精铸等级相关属性；节点编码规则尚未确认。",
+  Gizmo_Has_Been_Operated:"交互物件是否已经被操作。"
+};
 function attributeDescription(name){return attributeDescriptions[name]||"暂无已整理的中文说明；保留内部名称，后续研究确认后补充。";}
 let selectedAcdId=null,acdItems=[],currentAttributes=[];
 async function refreshAcds(){
