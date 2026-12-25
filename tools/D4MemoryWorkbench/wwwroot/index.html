@@ -138,7 +138,7 @@ async function copyText(value,label="内容"){
   catch(err){copyNotice("复制失败，请手动选择内容",true);return false;}
 }
 function copyNotice(message,error=false){let n=$("copyNotice");if(!n){n=document.createElement("div");n.id="copyNotice";n.style.cssText="position:fixed;right:20px;bottom:20px;z-index:100;background:#17364b;border:1px solid #286080;color:#d7f2ff;padding:10px 14px;border-radius:9px;box-shadow:0 8px 30px #0008;font-size:12px";document.body.appendChild(n);}n.textContent=message;n.style.background=error?"#3a2026":"#17364b";clearTimeout(window.__copyNoticeTimer);window.__copyNoticeTimer=setTimeout(()=>n.remove(),1800);}
-document.addEventListener("click",e=>{const b=e.target.closest("[data-copy]");if(b){e.preventDefault();copyText(b.dataset.copy,b.dataset.copyLabel||"数据");}});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-copy]");if(b){e.preventDefault();copyText(b.dataset.copy,b.dataset.copyLabel||"数据");const row=b.closest("#acdRows tr[data-acd-id]");if(row)selectAcd(row.dataset.acdId);}});
 function showPage(page){
   $("overview").classList.toggle("hidden",page!=="overview");
   $("explorerPage").classList.toggle("hidden",page!=="explorer");
