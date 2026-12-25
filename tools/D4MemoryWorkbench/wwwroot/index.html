@@ -129,7 +129,7 @@ h1{font-size:22px;margin:0 0 5px}.subtitle{color:var(--muted);font-size:12px}
   </section>
 </main>
 </div>
-<div id="attributeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"><div class="modal"><div class="modal-head"><div><h2 id="attributeModalTitle">ACD 属性详情</h2><div class="muted" id="attributeModalHint"></div></div><div class="event-tools"><button id="copyAllAttributes">复制全部属性</button><button id="closeAttributes">关闭</button></div></div><div class="table-wrap"><table><thead><tr><th>属性内部名称</th><th>属性 ID</th><th>参数</th><th>原始值</th><th>解释值</th><th>Map</th></tr></thead><tbody id="attributeRows"><tr><td colspan="6" class="muted">选择一个 ACD 对象。</td></tr></tbody></table></div></div></div>
+<div id="attributeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"><div class="modal"><div class="modal-head"><div><h2 id="attributeModalTitle">ACD 属性详情</h2><div class="muted" id="attributeModalHint"></div></div><div class="event-tools"><button id="copyAllAttributes">复制全部属性</button><button id="closeAttributes">关闭</button></div></div><div class="table-wrap"><table><thead><tr><th>属性内部名称</th><th>中文说明</th><th>属性 ID</th><th>参数</th><th>原始值</th><th>解释值</th><th>Map</th></tr></thead><tbody id="attributeRows"><tr><td colspan="6" class="muted">选择一个 ACD 对象。</td></tr></tbody></table></div></div></div>
 <script>
 const $=id=>document.getElementById(id);
 async function copyText(value,label="内容"){
@@ -166,6 +166,8 @@ async function refreshStatus(){
   }
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+const attributeDescriptions={Item_Enchantment_Cost:"物品附魔相关费用；具体计算和触发规则尚待验证。",Item_Base_Cost:"物品基础费用相关数值；具体用途尚待验证。",Item_Equipped:"物品是否处于已装备状态。",Seed:"物品随机生成种子，用于区分随机生成结果。",Item_Quality_Level:"物品品质等级相关数值；具体枚举映射尚待核对。",Gizmo_Has_Been_Operated:"交互物件是否已经被操作。"};
+function attributeDescription(name){return attributeDescriptions[name]||"暂无已整理的中文说明；保留内部名称，后续研究确认后补充。";}
 let selectedAcdId=null,acdItems=[],currentAttributes=[];
 async function refreshAcds(){
   try{
@@ -204,9 +206,9 @@ async function selectAcd(id){
     currentAttributes=attributes;$('openAttributes').disabled=false;$('attributeSummary').textContent='ACD 0x'+id+' · 共 '+attributes.length+' 条属性。点击“打开属性窗口”查看和复制完整内容。';
   }catch(err){$('rawHint').textContent=err.message;$('rawHex').textContent='';$('attributeSummary').textContent='属性读取失败：'+err.message;$('openAttributes').disabled=true;currentAttributes=[];}
 }
-function openAttributeModal(){if(!selectedAcdId)return;$("attributeModalTitle").textContent="ACD 0x"+selectedAcdId+" · 属性详情";$("attributeModalHint").textContent="共 "+currentAttributes.length+" 条属性 · 保留内部名称、ID、参数、原始值与解释值";$("attributeRows").innerHTML=currentAttributes.map(a=>'<tr><td>'+escapeHtml(a.name)+'</td><td><button class="copyable" data-copy="0x'+a.id.toString(16).toUpperCase()+'">0x'+a.id.toString(16).toUpperCase()+'</button></td><td>'+(a.parameter===-1?'—':'0x'+a.parameter.toString(16).toUpperCase())+'</td><td><button class="copyable" data-copy="'+escapeHtml(a.rawValue)+'">'+escapeHtml(a.rawValue)+'</button></td><td>'+escapeHtml(a.value)+'</td><td>'+escapeHtml(a.map)+'</td></tr>').join('')||'<tr><td colspan="6" class="muted">该对象当前没有可读取的属性项。</td></tr>';$("attributeModal").classList.remove("hidden");}
+function openAttributeModal(){if(!selectedAcdId)return;$("attributeModalTitle").textContent="ACD 0x"+selectedAcdId+" · 属性详情";$("attributeModalHint").textContent="共 "+currentAttributes.length+" 条属性 · 保留内部名称、ID、参数、原始值与解释值";$("attributeRows").innerHTML=currentAttributes.map(a=>'<tr><td>'+escapeHtml(a.name)+'</td><td>'+escapeHtml(attributeDescription(a.name))+'</td><td><button class="copyable" data-copy="0x'+a.id.toString(16).toUpperCase()+'">0x'+a.id.toString(16).toUpperCase()+'</button></td><td>'+(a.parameter===-1?'—':'0x'+a.parameter.toString(16).toUpperCase())+'</td><td><button class="copyable" data-copy="'+escapeHtml(a.rawValue)+'">'+escapeHtml(a.rawValue)+'</button></td><td>'+escapeHtml(a.value)+'</td><td>'+escapeHtml(a.map)+'</td></tr>').join('')||'<tr><td colspan="6" class="muted">该对象当前没有可读取的属性项。</td></tr>';$("attributeModal").classList.remove("hidden");}
 $("openAttributes").addEventListener("click",openAttributeModal);$("closeAttributes").addEventListener("click",()=>$("attributeModal").classList.add("hidden"));$("attributeModal").addEventListener("click",e=>{if(e.target===$("attributeModal"))$("attributeModal").classList.add("hidden");});
-$("copyAllAttributes").addEventListener("click",()=>copyText("ACD ID: 0x"+selectedAcdId+"\n"+currentAttributes.map(a=>[a.name,"属性 ID: 0x"+a.id.toString(16).toUpperCase(),"参数: "+(a.parameter===-1?"无":"0x"+a.parameter.toString(16).toUpperCase()),"原始值: "+a.rawValue,"解释值: "+a.value,"Map: "+a.map].join("\n")).join("\n\n"),"全部属性 "));
+$("copyAllAttributes").addEventListener("click",()=>copyText("ACD ID: 0x"+selectedAcdId+"\n"+currentAttributes.map(a=>[a.name,"属性 ID: 0x"+a.id.toString(16).toUpperCase(),"参数: "+(a.parameter===-1?"无":"0x"+a.parameter.toString(16).toUpperCase()),"中文说明: "+attributeDescription(a.name),"原始值: "+a.rawValue,"解释值: "+a.value,"Map: "+a.map].join("\n")).join("\n\n"),"全部属性 "));
 $("copyRawHex").addEventListener("click",()=>copyText(window.currentRawHex||"","完整原始 HEX "));
 $("jumpRawOffset").addEventListener("click",()=>{const v=$("rawSearch").value.trim().replace(/^0x/i,"");if(!/^[0-9a-f]{1,3}$/i.test(v)){copyNotice("请输入有效偏移，例如 0x0D0",true);return;}const target="0x"+parseInt(v,16).toString(16).toUpperCase().padStart(3,"0"),lines=$("rawHex").textContent.split("\n"),index=lines.findIndex(x=>x.toUpperCase().startsWith(target));if(index<0){copyNotice("偏移超出当前原始槽位",true);return;}$("rawHex").scrollTop=index*(parseFloat(getComputedStyle($("rawHex")).lineHeight)||19);});
 $("rawSearch").addEventListener("keydown",e=>{if(e.key==="Enter")$("jumpRawOffset").click();});
