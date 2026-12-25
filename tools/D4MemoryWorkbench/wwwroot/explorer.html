@@ -581,6 +581,62 @@ footer{color:var(--faint);font-size:12px;text-align:center;padding:4px 0 24px;po
   </section>
 
   <div class="content">
+    <section class="panel" aria-labelledby="attributeTitle">
+    <div class="panel-head">
+      <div>
+        <div class="eyebrow">EQUIPMENT ATTRIBUTES · DYNAMIC ATTRIBUTE NODES</div>
+        <h2 id="attributeTitle">装备动态属性字典与节点解析</h2>
+        <p>以下内容由装备样本与历史节点解析结果整理。属性 ID / Parameter 是动态属性键，不是 680 字节 ACD 固定偏移；只有确知 ID 的条目才填写数值。</p>
+      </div>
+      <div class="chips"><span class="chip">ACD 固定记录 <b>680 B</b></span><span class="chip">动态属性 <b>独立结构</b></span></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin-top:12px">
+      <p style="margin:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:rgba(11,17,25,.55)"><b>属性指针：</b>ACD + 0x2A0 → AttributesAddress，指向动态属性容器。</p>
+      <p style="margin:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:rgba(11,17,25,.55)"><b>Map 内部偏移：</b>已记录 0x08、0x38、0xD8、0x108 四组入口；读取器遍历四组 Map。</p>
+      <p style="margin:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:rgba(11,17,25,.55)"><b>节点记录：</b>历史原始节点按 24 字节步长解析；已使用成员偏移 0x00、0x04、0x10、0x14，分别对应 AttributeId、Parameter、Kind、RawValue。</p>
+      <p style="margin:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:rgba(11,17,25,.55)"><b>数值类型：</b>Kind=0 按 Float32 解析；Kind=1 按有符号整数解析。Parameter=-1 表示无参数。</p>
+      <p style="margin:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:rgba(11,17,25,.55)"><b>重要区别：</b>AcdWatch.Attributes() 是按名称/参数/Map 聚合后的展示结果，可能丢失重复节点及原始 Kind、RawValue；取证应保留原始节点记录。</p>
+      <p style="margin:0;padding:12px;border:1px solid var(--line);border-radius:9px;background:rgba(11,17,25,.55)"><b>历史统计：</b>Map0=2600、Map1=564、Map2=0、Map3=217，共 3381 条；这是旧样本统计，不代表当前六件装备基线。</p>
+    </div>
+    <div class="table-wrap" style="margin-top:14px;max-height:560px">
+      <table class="fields">
+        <thead><tr><th>Attribute ID</th><th>属性名称</th><th>Parameter</th><th>当前已知证据 / 样本</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">431</td><td class="fname">Item_Quality_Level</td><td>—</td><td>装备品质等级属性。</td></tr>
+          <tr><td class="mono">434</td><td class="fname">Item_Refinement</td><td>—</td><td>精炼属性；六件样本之一记录精炼 25/30。</td></tr>
+          <tr><td class="mono">450</td><td class="fname">Item_Bound_To_ACD</td><td>—</td><td>曾用于绑定关系研究；具体语义不在此处扩大解释。</td></tr>
+          <tr><td class="mono">457</td><td class="fname">Item_Power</td><td>—</td><td>物品强度。</td></tr>
+          <tr><td class="mono">458</td><td class="fname">Item_Power_Bonus</td><td>—</td><td>物品强度加成。</td></tr>
+          <tr><td class="mono">459</td><td class="fname">Item_Power_Total</td><td>—</td><td>物品总强度。</td></tr>
+          <tr><td class="mono">502</td><td class="fname">Seed</td><td>—</td><td>物品样本种子字段；仅作为样本标识数据，不等同于属性值。</td></tr>
+          <tr><td class="mono">1174</td><td class="fname">Affix_Value_1</td><td>随节点</td><td>词缀数值槽 1。</td></tr>
+          <tr><td class="mono">1175</td><td class="fname">Affix_Value_2</td><td>随节点</td><td>词缀数值槽 2。</td></tr>
+          <tr><td class="mono">1180</td><td class="fname">Legendary_Affix_Equipped</td><td>—</td><td>已装备传奇威能标识。</td></tr>
+          <tr><td class="mono">1266</td><td class="fname">Legendary_Affix_Rank</td><td>—</td><td>威能等级；六件样本中曾见 16 与 8 两组值。</td></tr>
+          <tr><td class="mono">134</td><td class="fname">Flat_Hitpoints_Max_Bonus_Unscaled_By_Player_Health</td><td>—</td><td>末日使者独立样本：2200；不要与六件装备基线混用。</td></tr>
+          <tr><td class="mono">142</td><td class="fname">Hitpoints_Max_Percent_Bonus</td><td>—</td><td>末日使者独立样本：约 0.14990234375。</td></tr>
+          <tr><td class="mono">440</td><td class="fname">Item_Affix_Bonus_Per_Magic_Type</td><td>2</td><td>末日使者独立样本：约 0.3；Parameter=2。</td></tr>
+          <tr><td class="mono">473</td><td class="fname">Weapon_Damage_Min</td><td>—</td><td>末日使者独立样本：1413；六件装备样本之一：1151。</td></tr>
+          <tr><td class="mono">—</td><td class="fname">Willpower</td><td>—</td><td>已识别属性名称；数值 ID 尚未在当前可恢复记录中确认。</td></tr>
+          <tr><td class="mono">—</td><td class="fname">Crit_Percent_Bonus</td><td>—</td><td>已识别属性名称；数值 ID 尚未确认。</td></tr>
+          <tr><td class="mono">—</td><td class="fname">Armor</td><td>—</td><td>六件样本出现 2505 / 2805 等值；数值 ID 未在当前记录中确认。</td></tr>
+          <tr><td class="mono">—</td><td class="fname">Thorns_Flat</td><td>—</td><td>六件样本出现 1776.35；数值 ID 未在当前记录中确认。</td></tr>
+          <tr><td class="mono">—</td><td class="fname">Resistance</td><td>—</td><td>已识别属性名称；具体元素参数与 ID 需按原始节点保留。</td></tr>
+          <tr><td class="mono">—</td><td class="fname">Power_Cooldown_Reduction_Percent_All</td><td>—</td><td>六件样本之一：0.0999756。</td></tr>
+          
+          <tr><td class="mono">—</td><td class="fname">Weapon_Damage_Delta</td><td>—</td><td>六件样本之一：576。</td></tr>
+          <tr><td class="mono">—</td><td class="fname">Effective_Weapon_Damage_Min</td><td>—</td><td>已识别属性名称；数值 ID 尚未确认。</td></tr>
+          <tr><td class="mono">—</td><td class="fname">Effective_Weapon_Damage_Delta</td><td>—</td><td>已识别属性名称；数值 ID 尚未确认。</td></tr>
+          <tr><td class="mono">—</td><td class="fname">Item_Durability_Percent</td><td>—</td><td>已识别属性名称；数值 ID 尚未确认。</td></tr>
+          <tr><td class="mono">—</td><td class="fname">Requirement</td><td class="mono">0x2A</td><td>历史节点中出现 Parameter=0x2A；属性具体映射需保持参数维度。</td></tr>
+          <tr><td class="mono">—</td><td class="fname">Multiplicative_Damage_Type_Percent_Bonus</td><td class="mono">5</td><td>历史节点中出现 Parameter=5；不可把不同 Parameter 合并成同一条值。</td></tr>
+          <tr><td class="mono">—</td><td class="fname">Item_Masterwork_Rank</td><td>—</td><td>曾讨论其节点编码；当前编码规则未确认，保留为待核实名称。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small" style="margin-top:12px">样本数值仅用于说明已观察到的属性，不是固定常量。未恢复 Attribute ID 的条目明确留空，不会伪造 ID。六件装备基线：ACD 0x30005A、0x10008A、0x1000E3、0x100111、0x100113、0x100150；共 183 条属性记录、24 个 Map（按 2026-12-26 06:31:03 基线记录）。</p>
+  </section>
+
     <section class="panel">
       <div class="panel-head" style="margin-bottom:12px">
         <div><div class="eyebrow">FIELD LIST</div><h2>字段清单</h2></div>
@@ -638,15 +694,16 @@ footer{color:var(--faint);font-size:12px;text-align:center;padding:4px 0 24px;po
   "use strict";
   const TOTAL = 680, BLOCK = 4, COLS = 17, ROWS = 10, KEY = "acd-memory-explorer-v1";
   const baseline = [
-    {id:"acd_id",name:"ACD_ID",start:0x008,length:4,status:"confirmed",type:"uint32",description:"ACD 对象标识。",evidence:"既有研究记录：偏移 0x008，长度 4 字节。"},
-    {id:"ractor_id",name:"RActor_ID",start:0x014,length:4,status:"confirmed",type:"uint32",description:"关联的 RActor 标识。",evidence:"既有研究记录：偏移 0x014，长度 4 字节。"},
-    {id:"actor_sno",name:"Actor_SNO",start:0x050,length:4,status:"confirmed",type:"uint32",description:"Actor 对应的 SNO。",evidence:"既有研究记录：偏移 0x050，长度 4 字节。"},
-    {id:"equipment_slot",name:"Equipment_Slot",start:0x0D0,length:4,status:"confirmed",type:"uint32",description:"人物身上的装备槽标识：9 = 副手武器装备槽；10 = 主手武器装备槽；0 = 本次实验中对应槽位未装备物品。",evidence:"双向实验：ACD 0x80014，副手卸下 9→0、重新装备 0→9；ACD 0x100012（Actor SNO 980807，RActor ID 0xFFFFFFFF），武器卸下 10→0、重新装备 0→10。"},
-    {id:"inventory_grid_x",name:"Inventory_Grid_X",start:0x0D4,length:4,status:"confirmed",type:"int32",description:"物品在背包 / 仓库格子中的横向 X 坐标；不是世界坐标。",evidence:"历史单轴移动实验：物品从 (6,0) 移动到 (7,0) 时，仅 0x0D4 变化。"},
-    {id:"stash_page_grid_y",name:"Stash_Page_Grid_Y",start:0x0D8,length:4,status:"pending",type:"int32",description:"历史实验支持它组合表示仓库页码与纵向格子 Y：D8 = 5 × (Page - 1) + Y。整体映射仍待重新核验。",evidence:"TRS_sets51，Seed -1080626504，ACD 0x8000A；跨页样本 D8 每页增加 5。当前仅列为历史实验支持，未升级为最终确认。"},
-    {id:"position",name:"Position XYZ",start:0x07C,length:12,status:"confirmed",type:"3 × float32",description:"三个坐标分量（X、Y、Z）。",evidence:"既有研究记录：偏移 0x07C，连续 12 字节。"},
-    ...Array.from({length:8},(_,i)=>({id:"affix_sno_"+(i+1),name:"Affix "+(i+1)+" SNO",start:0x0F8+i*0x18,length:4,status:"confirmed",type:"uint32",description:"第 "+(i+1)+" 个词缀槽位开头的 Affix SNO。槽位总长 24 字节，剩余 20 字节尚未解析。",evidence:"已识别槽位边界：每槽 0x18 字节；此字段为槽位起始的 4 字节 SNO。"})),
-    {id:"attributes_address",name:"AttributesAddress",start:0x2A0,length:8,status:"confirmed",type:"8-byte address / pointer",description:"属性数据地址指针。",evidence:"既有研究记录：偏移 0x2A0，长度 8 字节。"}
+    {id:"acd_id",name:"ACD_ID",start:0x008,length:4,status:"confirmed",type:"uint32",description:"ACD 实例标识。",evidence:"历史原始 ACD 导出确认：偏移 0x008，4 字节。"},
+    {id:"ractor_id",name:"RActor_ID",start:0x014,length:4,status:"confirmed",type:"uint32",description:"关联的 RActor 标识；0xFFFFFFFF 可表示当前没有有效关联，不代表 ACD 无效。",evidence:"历史原始 ACD 导出确认：偏移 0x014，4 字节。"},
+    {id:"actor_sno",name:"Actor_SNO",start:0x050,length:4,status:"confirmed",type:"uint32",description:"Actor 的 SNO。",evidence:"历史原始 ACD 导出确认：偏移 0x050，4 字节。"},
+    {id:"item_sno_packed",name:"Item_SNO（Group + 24-bit SNO）",start:0x064,length:4,status:"confirmed",type:"packed: uint8 + uint24 LE",description:"首字节为 SNO Group，后 3 字节按小端序组成 24 位 Item SNO。例：49 E1 60 06 → Group 0x49、Item SNO 418017（无限法衣）。",evidence:"原始字节样本 49 E1 60 06 与 Item SNO 418017 对照；另一样本 49 ED E9 13 → 1305069。"},
+    {id:"position_xyz",name:"Position XYZ",start:0x07C,length:12,status:"confirmed",type:"3 × float32",description:"连续三个 Float32 坐标分量 X、Y、Z。",evidence:"历史原始 ACD 导出确认：偏移 0x07C，长度 12 字节。"},
+    {id:"equipment_slot",name:"Equipment_Slot",start:0x0D0,length:4,status:"confirmed",type:"uint32 enum",description:"装备槽位/位置枚举。已确认 0=空槽、9=副手武器、10=主手武器；不要据此推断其他枚举值。",evidence:"ACD 0x100012 / Actor SNO 980807：原始 0A000000；实测 10→0→10 双向变化。"},
+    {id:"inventory_grid_x",name:"Inventory_Grid_X",start:0x0D4,length:4,status:"confirmed",type:"uint32",description:"容器网格横向位置；0 表示第一列。",evidence:"背包/容器移动实验确认该位置字段；0x0D4 为 4 字节。"},
+    {id:"stash_page_grid_y",name:"Stash_Page_Grid_Y",start:0x0D8,length:4,status:"confirmed",type:"uint32 packed page-row",description:"已确认适用于仓库：D8 = 5 × (Page - 1) + Y；Page = floor(D8 / 5) + 1；Y = D8 mod 5。不要未经验证推广到其他容器。",evidence:"仓库页末行编码样本 4、9、14、19、24、29、34；相邻页递增 5，页面行数为 5。"},
+    ...Array.from({length:8},(_,i)=>({id:"affix_sno_"+(i+1),name:"Affix "+(i+1)+" SNO",start:0x0F8+i*0x18,length:4,status:"confirmed",type:"uint32",description:"第 "+(i+1)+" 个词缀槽位起始的 4 字节 Affix SNO。每个槽位跨度 0x18（24）字节；其余 20 字节语义尚未解析。",evidence:"历史多件无限法衣样本确认 8 个槽位的固定跨度；已见固定词缀 SNO 578920 与 1829592。具体槽位内容应以原始样本核对。"})),
+    {id:"attributes_address",name:"AttributesAddress",start:0x2A0,length:8,status:"confirmed",type:"uint64 pointer",description:"指向 ACD 动态属性容器的 8 字节地址；动态属性节点不属于这 680 字节固定记录。",evidence:"历史 ACD 原始导出确认：偏移 0x2A0，长度 8 字节。"}
   ];
   const clone = o => JSON.parse(JSON.stringify(o));
   const $ = id => document.getElementById(id);
@@ -660,7 +717,19 @@ footer{color:var(--faint);font-size:12px;text-align:center;padding:4px 0 24px;po
   function load(){
     try {
       const raw = localStorage.getItem(KEY);
-      if(raw){ const parsed = JSON.parse(raw); if(parsed.version===1 && Array.isArray(parsed.fields)){ const additions=baseline.filter(b=>!parsed.fields.some(f=>f.id===b.id || (b.start<f.start+f.length && b.start+b.length>f.start))); return [...parsed.fields,...clone(additions)]; } }
+      if(raw){
+        const parsed = JSON.parse(raw);
+        if(parsed.version===1 && Array.isArray(parsed.fields)){
+          // 以代码内经审计的基线为准；保留不与基线重叠的用户自定义字段。
+          const merged = clone(baseline);
+          for(const f of parsed.fields){
+            if(!f || !f.id || merged.some(b=>b.id===f.id)) continue;
+            const overlaps = merged.some(b=>f.start < b.start+b.length && f.start+f.length > b.start);
+            if(!overlaps) merged.push(f);
+          }
+          return merged.sort((a,b)=>a.start-b.start);
+        }
+      }
     } catch(e){}
     return clone(baseline);
   }
