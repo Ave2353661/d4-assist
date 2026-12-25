@@ -104,6 +104,38 @@ InventoryLocationMessageData：
 
 因此 ItemDefinition / SNO 应继续作为模板身份使用，不应被误认为某一件装备的唯一实例 ID。
 
+## ACD 680 字节记录中的 ItemDefinition SNO 对应
+
+本节基于 d4-assist 的 `FakeLiKui-Raw-20261225` 扫描文件，以及 d4data master 中的 ItemDefinition / ActorDefinition 交叉核对。
+
+### 已验证的对应样本
+
+**无限法衣（ItemDefinition SNO 418017）**
+
+- d4data 文件：`Chest_Unique_Sorc_002.itm.json`。
+- `__snoID__ = 418017`，`snoActor.__raw__ = 226199`。
+- 对应 ActorDefinition：`TRS_sets51.acr.json`，`__snoID__ = 226199`。
+- 扫描中 ACD `0x00080002`、`0x00080003`、`0x00080004`、`0x00080005`、`0x0018005E` 的 `Actor_SNO = 226199`。
+- 这五条记录的 `Offset_064 = 49E16006`；从记录偏移 `+0x65` 开始的三个字节为 `E1 60 06`，按 24 位小端序还原为十进制 `418017`。
+
+**独立交叉样本：1HFocus_Legendary_Generic_004**
+
+- d4data 文件：`1HFocus_Legendary_Generic_004.itm.json`。
+- `__snoID__ = 1305069`，`snoActor.__raw__ = 554814`。
+- 对应 ActorDefinition：`offHandsSorc_uniq04.acr.json`，`__snoID__ = 554814`。
+- ACD `0x00100166` 与 `0x0010018B` 的 `Actor_SNO = 554814`，`Offset_064 = 49EDE913`。
+- 从 `+0x65` 开始的三个字节为 `ED E9 13`，按 24 位小端序还原为 `1305069`。
+
+### 当前结论与边界
+
+1. 在上述两组独立样本中，ACD `+0x50` 的 Actor SNO 与 ItemDefinition 的 `snoActor` 一致；ACD `+0x65..+0x67` 的三个字节又与 ItemDefinition `__snoID__` 一致。这是 ACD 记录内物品定义编号的交叉验证证据。
+2. 对本次 336 条 ACD 扫描记录统计：302 条 `Offset_064` 以 `49` 开头，且这 302 条的 RActor ID 全为 `0xFFFFFFFF`；另有 1 条以 `4A` 开头且有有效 RActor ID，33 条为 `FFFFFFFF` 且有有效 RActor ID。
+3. `Offset_064` 的首字节 `0x49` 在这些无 RActor 记录中的作用尚未解释；目前只确认其后 `+0x65..+0x67` 的 24 位小端值与上述 ItemDefinition SNO 对应。不能把 `0x49` 擅自解释为标志位或字段类型。
+4. `418017` 是 ItemDefinition 的模板编号，不是单件装备的唯一实例 ID。五条不同 ACD 记录都携带相同的 `418017`，正说明它只能识别物品定义/种类，不能区分五件同类型装备。
+5. 同一 Actor SNO `226199` 还被另一 ItemDefinition `Chest_Unique_Sorc_100_x2.itm.json`（SNO `2587855`）引用，进一步说明 Actor SNO 本身也不能代替 ItemDefinition SNO。
+6. `DT_SNO` 的静态基本类型定义为 4 字节 `uint32_t`；但当前 ACD 样本呈现为 `0x64` 的前缀字节加 `0x65..0x67` 三字节匹配值。完整内存编码方式、前缀含义及是否存在额外打包规则仍待验证。
+7. 因此，`+0x65..+0x67` 可作为本批样本的 ItemDefinition SNO 定位线索，但不能作为装备实例身份证。实例身份仍需继续追查 `Online_UUID`、ANN 或其他实例级凭据。
+
 ## 与现有 ACD / RActor 研究的关系
 
 已知运行时观察：
