@@ -29,7 +29,7 @@ dotnet run --project ".\tools\D4MemoryWorkbench\D4MemoryWorkbench.csproj"
 
 - `GET /api/health`：本地服务健康状态。
 - `GET /api/status`：游戏进程、模块发现和 ACD/RActor 读取状态。
-- `GET /api/acds`：当前 ACD 对象快照及可读取属性。
+- `GET /api/acds`：当前 ACD 对象快照。\n- `GET /api/acds/{hex-id}/attributes`：按需读取所选 ACD 的属性容器。
 - `GET /api/acds/{hex-id}/raw`：指定 ACD 的原始槽位字节和 DWORD 分组。
 
 ## 安全与数据原则
