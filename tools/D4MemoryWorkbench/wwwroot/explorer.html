@@ -273,7 +273,7 @@ label{display:block;color:var(--muted);font-size:12px;margin:10px 0 5px;font-wei
 .fields tbody tr:hover{background:rgba(56,189,248,.06)}
 .fields tbody tr.active{background:rgba(56,189,248,.11)}
 .fields .mono{font:12px var(--mono);color:#bcd0e0;white-space:nowrap}
-.fields .fname{font-weight:600;color:var(--text)}
+.fields .fname{font-weight:600;color:var(--text);display:block}.fields .fdesc{display:block;color:var(--muted);font-size:11px;line-height:1.45;margin-top:3px;white-space:normal;min-width:180px}.field-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.field-toolbar input{max-width:360px}
 .fields button{padding:5px 10px;font-size:11.5px}
 .status{display:inline-block;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:600;white-space:nowrap}
 .status.confirmed{background:rgba(34,197,94,.16);color:#86efac;border:1px solid rgba(34,197,94,.3)}
@@ -586,8 +586,9 @@ footer{color:var(--faint);font-size:12px;text-align:center;padding:4px 0 24px;po
         <div><div class="eyebrow">FIELD LIST</div><h2>字段清单</h2></div>
         <button class="primary" id="newBtn" type="button">＋ 添加字段</button>
       </div>
+      <div class="field-toolbar"><input id="fieldSearch" type="search" placeholder="搜索内部名称、中文说明或偏移（如 0x0D0）"><button type="button" id="copyFieldDefinitions">复制字段定义</button></div>
       <div class="table-wrap">
-        <table class="fields"><thead><tr><th>状态</th><th>字段</th><th>偏移范围</th><th>长度</th><th></th></tr></thead><tbody id="fieldRows"></tbody></table>
+        <table class="fields"><thead><tr><th>状态</th><th>内部字段名 / 中文说明</th><th>偏移范围</th><th>长度</th><th>操作</th></tr></thead><tbody id="fieldRows"></tbody></table>
       </div>
       <p class="small" style="margin-top:12px">点击字段可定位并编辑。布局按 4 字节分组；字段若不足或超过 4 字节，会覆盖相应多个格子。仅“已确认”字节计入识别率。</p>
     </section>
@@ -640,6 +641,9 @@ footer{color:var(--faint);font-size:12px;text-align:center;padding:4px 0 24px;po
     {id:"acd_id",name:"ACD_ID",start:0x008,length:4,status:"confirmed",type:"uint32",description:"ACD 对象标识。",evidence:"既有研究记录：偏移 0x008，长度 4 字节。"},
     {id:"ractor_id",name:"RActor_ID",start:0x014,length:4,status:"confirmed",type:"uint32",description:"关联的 RActor 标识。",evidence:"既有研究记录：偏移 0x014，长度 4 字节。"},
     {id:"actor_sno",name:"Actor_SNO",start:0x050,length:4,status:"confirmed",type:"uint32",description:"Actor 对应的 SNO。",evidence:"既有研究记录：偏移 0x050，长度 4 字节。"},
+    {id:"equipment_slot",name:"Equipment_Slot",start:0x0D0,length:4,status:"confirmed",type:"uint32",description:"人物身上的装备槽标识：9 = 副手武器装备槽；10 = 主手武器装备槽；0 = 本次实验中对应槽位未装备物品。",evidence:"双向实验：ACD 0x80014，副手卸下 9→0、重新装备 0→9；ACD 0x100012（Actor SNO 980807，RActor ID 0xFFFFFFFF），武器卸下 10→0、重新装备 0→10。"},
+    {id:"inventory_grid_x",name:"Inventory_Grid_X",start:0x0D4,length:4,status:"confirmed",type:"int32",description:"物品在背包 / 仓库格子中的横向 X 坐标；不是世界坐标。",evidence:"历史单轴移动实验：物品从 (6,0) 移动到 (7,0) 时，仅 0x0D4 变化。"},
+    {id:"stash_page_grid_y",name:"Stash_Page_Grid_Y",start:0x0D8,length:4,status:"pending",type:"int32",description:"历史实验支持它组合表示仓库页码与纵向格子 Y：D8 = 5 × (Page - 1) + Y。整体映射仍待重新核验。",evidence:"TRS_sets51，Seed -1080626504，ACD 0x8000A；跨页样本 D8 每页增加 5。当前仅列为历史实验支持，未升级为最终确认。"},
     {id:"position",name:"Position XYZ",start:0x07C,length:12,status:"confirmed",type:"3 × float32",description:"三个坐标分量（X、Y、Z）。",evidence:"既有研究记录：偏移 0x07C，连续 12 字节。"},
     ...Array.from({length:8},(_,i)=>({id:"affix_sno_"+(i+1),name:"Affix "+(i+1)+" SNO",start:0x0F8+i*0x18,length:4,status:"confirmed",type:"uint32",description:"第 "+(i+1)+" 个词缀槽位开头的 Affix SNO。槽位总长 24 字节，剩余 20 字节尚未解析。",evidence:"已识别槽位边界：每槽 0x18 字节；此字段为槽位起始的 4 字节 SNO。"})),
     {id:"attributes_address",name:"AttributesAddress",start:0x2A0,length:8,status:"confirmed",type:"8-byte address / pointer",description:"属性数据地址指针。",evidence:"既有研究记录：偏移 0x2A0，长度 8 字节。"}
@@ -651,12 +655,12 @@ footer{color:var(--faint);font-size:12px;text-align:center;padding:4px 0 24px;po
   const STATUS_LABEL = {confirmed:"已确认",pending:"待验证",mixed:"混合状态",unknown:"未知"};
 
   let fields = load();
-  let selectedId = null, selectedByte = null, activeFilter = "all";
+  let selectedId = null, selectedByte = null, activeFilter = "all", fieldQuery = "";
 
   function load(){
     try {
       const raw = localStorage.getItem(KEY);
-      if(raw){ const parsed = JSON.parse(raw); if(parsed.version===1 && Array.isArray(parsed.fields)) return parsed.fields; }
+      if(raw){ const parsed = JSON.parse(raw); if(parsed.version===1 && Array.isArray(parsed.fields)){ const additions=baseline.filter(b=>!parsed.fields.some(f=>f.id===b.id || (b.start<f.start+f.length && b.start+b.length>f.start))); return [...parsed.fields,...clone(additions)]; } }
     } catch(e){}
     return clone(baseline);
   }
@@ -701,6 +705,9 @@ footer{color:var(--faint);font-size:12px;text-align:center;padding:4px 0 24px;po
     for(const b of map.children) b.classList.toggle("dimmed", activeFilter!=="all" && b.dataset.state!==activeFilter);
   }
   function setNotice(msg,isError){ const n=$("notice"); n.textContent=msg; n.classList.toggle("error",!!isError); }
+  async function copyFieldText(value,label){try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(value);else{const t=document.createElement("textarea");t.value=value;document.body.appendChild(t);t.select();const ok=document.execCommand("copy");t.remove();if(!ok)throw new Error("copy failed");}setNotice(label+"已复制："+value);}catch(e){setNotice("复制失败，请手动选择。",true);}}
+  $("fieldSearch").addEventListener("input",()=>{fieldQuery=$("fieldSearch").value.trim();render();});
+  $("copyFieldDefinitions").addEventListener("click",()=>copyFieldText([...fields].sort((a,b)=>a.start-b.start).map(f=>[f.name,hex(f.start)+"–"+hex(f.start+f.length-1),f.length+" B",f.type||"未定义",f.description||"暂无说明",f.status==="confirmed"?"已确认":"待验证",f.evidence||"无实验依据"].join("\t")).join("\n"),"全部字段定义"));
   function pct(n){ return (n/TOTAL*100).toFixed(2)+"%"; }
 
   function render(){
@@ -794,14 +801,14 @@ footer{color:var(--faint);font-size:12px;text-align:center;padding:4px 0 24px;po
 
     // Field rows
     const rows=$("fieldRows"); rows.innerHTML="";
-    [...fields].sort((a,b)=>a.start-b.start).forEach(f=>{
+    [...fields].sort((a,b)=>a.start-b.start).filter(f=>{const q=fieldQuery.toLowerCase();return !q || f.name.toLowerCase().includes(q) || (f.description||"").toLowerCase().includes(q) || hex(f.start).toLowerCase().includes(q) || String(f.start).includes(q);}).forEach(f=>{
       const tr=document.createElement("tr");
       if(f.id===selectedId) tr.classList.add("active");
       const status=document.createElement("span");
       status.className="status "+f.status;
       status.textContent=f.status==="confirmed"?"已确认":"待验证";
       const cells=[status];
-      const name=document.createElement("span"); name.className="fname"; name.textContent=f.name; cells.push(name);
+      const name=document.createElement("span"); name.className="fname"; name.textContent=f.name; const desc=document.createElement("small");desc.className="fdesc";desc.textContent=f.description||"暂无说明；需要进一步研究。";name.appendChild(desc);cells.push(name);
       cells.push(hex(f.start)+"–"+hex(f.start+f.length-1));
       cells.push(f.length+" B");
       cells.forEach((v,idx)=>{
@@ -811,9 +818,11 @@ footer{color:var(--faint);font-size:12px;text-align:center;padding:4px 0 24px;po
         else td.appendChild(v);
         tr.appendChild(td);
       });
-      const td=document.createElement("td"),btn=document.createElement("button");
+      const td=document.createElement("td"),btn=document.createElement("button"),copy=document.createElement("button"),monitor=document.createElement("button");
       btn.type="button"; btn.textContent="编辑"; btn.addEventListener("click",()=>editField(f.id));
-      td.appendChild(btn); tr.appendChild(td);
+      copy.type="button";copy.textContent="复制偏移";copy.addEventListener("click",e=>{e.stopPropagation();copyFieldText(hex(f.start),"偏移");});
+      monitor.type="button";monitor.textContent="加入监控";monitor.addEventListener("click",e=>{e.stopPropagation();window.parent.postMessage({type:"acd-monitor-offset",offset:hex(f.start)},"*");setNotice("已请求将 "+hex(f.start)+" 加入实时监控。");});
+      td.append(btn,copy,monitor); tr.appendChild(td);
       tr.addEventListener("click",e=>{ if(e.target.tagName!=="BUTTON") editField(f.id); });
       rows.appendChild(tr);
     });
