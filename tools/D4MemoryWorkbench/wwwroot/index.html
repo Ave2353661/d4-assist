@@ -67,7 +67,7 @@ h1{font-size:22px;margin:0 0 5px}.subtitle{color:var(--muted);font-size:12px}
     <div class="cards">
       <div class="card"><div class="k">DIABLO IV</div><div class="v" id="processCount">—</div><div class="hint">检测到的游戏进程</div></div>
       <div class="card"><div class="k">ACD RECORD</div><div class="v">680 B</div><div class="hint">170 × DWORD · 原始记录布局</div></div>
-      <div class="card"><div class="k">KNOWN FIELDS</div><div class="v">64 B</div><div class="hint">当前研究基线中的已确认字节</div></div>
+      <div class="card"><div class="k">KNOWN FIELDS</div><div class="v">68 B</div><div class="hint">当前研究基线中的已确认字节（不含待复核字段）</div></div>
       <div class="card"><div class="k">MEMORY ENGINE</div><div class="v" id="engineState">待接入</div><div class="hint">只读内存引擎适配状态</div></div>
     </div>
     <div class="grid2">
@@ -253,6 +253,7 @@ $("exportMonitor").addEventListener("click",()=>{
 });
 $("refreshAcds").addEventListener("click",refreshAcds);
 renderMonitorEvents();
+window.addEventListener("message",e=>{if(e.origin!==location.origin)return;const d=e.data;if(!d||d.type!=="acd-monitor-offset"||typeof d.offset!=="string"||!/^0x[0-9a-f]{1,3}$/i.test(d.offset))return;const input=$("monitorOffsets"),parts=input.value.split(",").map(x=>x.trim()).filter(Boolean),key=d.offset.toUpperCase();if(!parts.some(x=>x.replace(/^0x/i,"").toUpperCase()===key.slice(2)))parts.push(key);input.value=parts.join(",");showPage("monitor");copyNotice("已将偏移 "+key+" 加入监控列表");});
 refreshStatus();setInterval(refreshStatus,3000);setInterval(()=>{if(!$("acdsPage").classList.contains("hidden"))refreshAcds();},2500);
 </script>
 </body>
