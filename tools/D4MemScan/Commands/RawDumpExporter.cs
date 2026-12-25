@@ -69,16 +69,18 @@ public static class RawDumpExporter
             if (!ok)
                 rawFailures++;
 
-            WriteRow(writer,
-                Hex(acd.Id),
-                Hex(acd.RActorId),
-                acd.ActorSno.ToString(CultureInfo.InvariantCulture),
-                HexAddress(acd.SlotAddress),
-                HexAddress(acd.AttributesAddress),
-                F(acd.Position.X),
-                F(acd.Position.Y),
-                F(acd.Position.Z),
-                ok.ToString());
+            writer.Write(string.Join(",", new[]
+            {
+                Csv(Hex(acd.Id)),
+                Csv(Hex(acd.RActorId)),
+                Csv(acd.ActorSno.ToString(CultureInfo.InvariantCulture)),
+                Csv(HexAddress(acd.SlotAddress)),
+                Csv(HexAddress(acd.AttributesAddress)),
+                Csv(F(acd.Position.X)),
+                Csv(F(acd.Position.Y)),
+                Csv(F(acd.Position.Z)),
+                Csv(ok.ToString())
+            }));
 
             if (ok)
             {
