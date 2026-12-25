@@ -66,11 +66,12 @@ InventoryLocationMessageData：
 
 ### 4. DT_ACD_NETWORK_NAME
 
-- Definition key/hash：2866333320
+- Definition key/hash：2866333320（`0xAAD8C688`）
 - 类型：basic
 - 大小：8 字节
+- `basic_definitions/!DT_ACD_NETWORK_NAME.aad8c688.yml` 明确给出：偏移 `0x0` 为 `value`，类型 `int64_t`；偏移 `0x8` 为 `null or eof`（`DT_NULL`）。
 
-不要把它直接等同于当前 ACD 对象池中的 32 位 ACD ID。两者的类型宽度不同，且目前没有证据证明它们数值相同或可直接互换。
+因此它不是一个未解释的 8 字节块，而是一个 64 位有符号整数值。不要把它直接等同于当前 ACD 对象池中的 32 位 ACD ID：两者宽度不同，且目前没有数值对应、编码转换或对象映射证据。这里的 `int64_t` 只确认存储类型，不足以单独说明该值的业务语义。
 
 ### 5. ItemDefinition 是模板定义，不是实例
 
