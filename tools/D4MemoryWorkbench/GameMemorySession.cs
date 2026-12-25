@@ -1,4 +1,5 @@
-using System.Buffers.Binary;\nusing System.Diagnostics;
+using System.Buffers.Binary;
+using System.Diagnostics;
 using D4Memory.Actors;
 using D4Memory.Safety;
 using D4Memory.Scan;
