@@ -35,6 +35,7 @@ h1{font-size:22px;margin:0 0 5px}.subtitle{color:var(--muted);font-size:12px}
 .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);background:#111d29;position:sticky;top:0}tr[data-acd-id]{cursor:pointer}tr[data-acd-id]:hover{background:#172b3c}tr.selected{background:#17364b}pre.raw{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.65 Consolas,monospace;color:#b9e8ff;background:#090f16;padding:14px;border-radius:9px;max-height:520px;overflow:auto}.muted{color:var(--muted)}
 .monitor-input{width:100%;background:#0b131d;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px;font:12px Consolas,monospace}.monitor-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.changed{color:#ffd58a;font-weight:700}
 .hidden{display:none!important}
+.toolbar-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}.toolbar-row input{max-width:360px;min-width:180px;background:#0b131d;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 10px;font:12px Consolas,monospace}
 .copyable{font:inherit;color:inherit;background:transparent;border:0;padding:2px 4px;border-radius:5px;cursor:pointer;text-align:left}.copyable:hover{background:#23435a;color:#bceaff}
 .mini-action{background:#172b3b;border:1px solid #2d526b;color:#bceaff;border-radius:7px;padding:6px 9px;font:inherit;font-size:11px;cursor:pointer}
 .event-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.event-tools button{background:#172b3b;border:1px solid #2d526b;color:#bceaff;border-radius:7px;padding:7px 10px;font:inherit;font-size:11px;cursor:pointer}.event-tools button.danger{background:#352025;border-color:#70404a;color:#ffc0c0}
@@ -67,7 +68,7 @@ h1{font-size:22px;margin:0 0 5px}.subtitle{color:var(--muted);font-size:12px}
     <div class="cards">
       <div class="card"><div class="k">DIABLO IV</div><div class="v" id="processCount">—</div><div class="hint">检测到的游戏进程</div></div>
       <div class="card"><div class="k">ACD RECORD</div><div class="v">680 B</div><div class="hint">170 × DWORD · 原始记录布局</div></div>
-      <div class="card"><div class="k">KNOWN FIELDS</div><div class="v">68 B</div><div class="hint">当前研究基线中的已确认字节（不含待复核字段）</div></div>
+      <div class="card"><div class="k">KNOWN FIELDS</div><div class="v">72 B</div><div class="hint">当前研究基线中的已确认字节（含 0x0D0、0x0D4）</div></div>
       <div class="card"><div class="k">MEMORY ENGINE</div><div class="v" id="engineState">待接入</div><div class="hint">只读内存引擎适配状态</div></div>
     </div>
     <div class="grid2">
@@ -117,7 +118,7 @@ h1{font-size:22px;margin:0 0 5px}.subtitle{color:var(--muted);font-size:12px}
       </div>
       <div class="monitor-actions"><button class="action" id="toggleMonitor">开始监控</button><button class="action" id="fillSelectedAcd">填入当前选中 ACD</button><button class="action" id="exportMonitor">导出完整监控样本 JSON</button><span class="muted" id="monitorHint">采样间隔：500 ms · 单次最多 20 个对象、50 个偏移</span></div>
     </div>
-    <div class="panel"><div class="panel-head"><h2>当前字段值</h2><span class="tag" id="monitorSampleTime">尚无样本</span></div>
+    <div class="panel"><div class="panel-head"><h2>当前字段值</h2><div class="event-tools"><span class="tag" id="monitorSampleTime">尚无样本</span><button id="copyMonitorRows">复制当前样本</button></div></div>
       <div class="table-wrap"><table><thead><tr><th>ACD ID</th><th>偏移</th><th>原始 HEX</th><th>UInt32</th><th>Int32</th><th>Float32</th><th>变化</th></tr></thead><tbody id="monitorRows"><tr><td colspan="7" class="muted">设置对象和偏移后开始监控。</td></tr></tbody></table></div>
     </div>
     <div class="panel"><div class="panel-head"><h2>变化事件</h2><span class="tag" id="monitorEventCount">当前显示 0 条 · 完整档案 0 条</span></div><div class="event-tools"><button id="copyVisibleEvents">复制当前显示</button><button id="clearVisibleEvents">清除显示</button><button id="copyAllEvents">复制完整事件档案</button><button id="clearMonitorArchive" class="danger">新建实验档案</button></div><p class="muted">清除显示只清空当前展示区；完整事件档案与采样快照继续保留，并包含在导出文件中。</p><pre id="monitorEvents" class="raw">暂无变化事件</pre></div>
@@ -239,6 +240,8 @@ function toggleMonitor(){
   refreshMonitor();monitorTimer=setInterval(refreshMonitor,500);
 }
 $("fillSelectedAcd").addEventListener("click",()=>{if(!selectedAcdId){copyNotice("请先在 ACD 对象浏览中选择对象",true);return;}$("monitorIds").value=selectedAcdId;copyNotice("已填入 ACD 0x"+selectedAcdId);});
+$("copyMonitorRows").addEventListener("click",()=>{const rows=[...$("monitorRows").querySelectorAll("tr")].map(tr=>[...tr.cells].map(td=>td.innerText.trim()).join("\t")).join("\n");copyText(rows,"当前监控样本 ");});
+$("monitorRows").addEventListener("click",e=>{const td=e.target.closest("td");if(td)copyText(td.innerText.trim(),"字段值 ");});
 $("copyVisibleEvents").addEventListener("click",()=>copyText(monitorVisibleEvents.join("\n"),"当前显示事件 "));
 $("copyAllEvents").addEventListener("click",()=>copyText(monitorEventArchive.join("\n"),"完整事件档案 "));
 $("clearVisibleEvents").addEventListener("click",()=>{monitorVisibleEvents=[];renderMonitorEvents();copyNotice("当前事件显示已清空；完整档案未删除");});
