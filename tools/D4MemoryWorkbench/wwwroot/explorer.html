@@ -625,7 +625,7 @@ footer{color:var(--faint);font-size:12px;text-align:center;padding:4px 0 24px;po
       <p>2. 按字段覆盖的字节数统计；字段范围不能超出 0x000–0x2A7，也不能彼此重叠。</p>
       <p>3. 数据自动保存在当前浏览器本地存储中。定期导出 JSON 备份；清除浏览器数据或换浏览器前请先导出。</p>
       <p>4. 内存图固定按 4 字节分组，共 170 格。格子主色由 4 个字节的整体状态决定，底部 4 个小点逐个显示字节状态；跨状态块以橙色提示。</p>
-      <p>5. 初始基线仅录入已有依据的 64 个已确认字节；没有证据的字节不会被预先标为已识别。</p>
+      <p>5. 当前基线包含 72 个已确认字节及 4 个待复核字节；没有证据的字节不会被预先标为已识别。</p>
     </div>
   </section>
   <footer>ACD Memory Explorer · 本地运行，无需服务器或网络连接 · 680 B / 170 DWORD</footer>
@@ -1441,7 +1441,7 @@ footer{color:var(--faint);font-size:12px;text-align:center;padding:4px 0 24px;po
       const fd=dumpFieldAt(o);
       if(!dumpAll && rawB==="00000000" && !fd) continue;
       shown++;
-      dRows.push('<tr'+(fd?' class="hit"':'')+'><td>'+(i+1)+'</td><td>0x'+hex2(o)+'</td><td>'+haddr(base+BigInt(o))+'</td><td class="v-accent">'+rawB+'</td><td>'+fmtNum(u)+'</td><td>'+esc(fs)+'</td><td>'+esc(fd?fd.name:"—")+'</td></tr>');
+      dRows.push('<tr'+(fd?' class="hit"':'')+'><td>'+(i+1)+'</td><td>0x'+hex2(o)+'</td><td>'+haddr(base+BigInt(o))+'</td><td class="v-accent">'+rawB+'</td><td>'+fmtNum(u)+'</td><td>'+esc(fs)+'</td><td>'+esc(fd?fd.name:"—")+'</td><td><button type="button" data-monitor-offset="0x'+hex2(o)+'">加入监控</button> <button type="button" data-copy-value="'+rawB+'">复制 HEX</button></td></tr>');
     }
     dumpLines.push("--- DWORD 全表 ("+shown+" 行) ---");
     for(let i=0;i<dw;i++){
@@ -1451,11 +1451,12 @@ footer{color:var(--faint);font-size:12px;text-align:center;padding:4px 0 24px;po
     }
     html.push(calcGroup("③ 每 4 字节分段正算表（显示 "+shown+" / "+dw+" 格）",
       '<div class="dump-tools"><button type="button" id="dumpToggleBtn">'+(dumpAll?"仅显示非零与已登记格":"显示全部 "+dw+" 格")+'</button><span class="small">绿色左边框 = 命中字段清单</span></div>'
-      +'<div class="dump-table-wrap"><table class="dump-table"><thead><tr><th>#</th><th>偏移</th><th>绝对地址</th><th>原始 4 B</th><th>LE uint32</th><th>LE float32</th><th>所属字段</th></tr></thead><tbody>'+dRows.join("")+'</tbody></table></div>'));
+      +'<div class="dump-table-wrap"><table class="dump-table"><thead><tr><th>#</th><th>偏移</th><th>绝对地址</th><th>原始 4 B</th><th>LE uint32</th><th>LE float32</th><th>所属字段</th><th>操作</th></tr></thead><tbody>'+dRows.join("")+'</tbody></table></div>'));
     out.innerHTML=html.join("");
     const tg=$("dumpToggleBtn");
     if(tg) tg.addEventListener("click",()=>{ dumpAll=!dumpAll; renderDump(); });
   }
+  $("dumpResults").addEventListener("click",e=>{const m=e.target.closest("[data-monitor-offset]");if(m){window.parent.postMessage({type:"acd-monitor-offset",offset:m.dataset.monitorOffset},"*");setNotice("已请求将 "+m.dataset.monitorOffset+" 加入实时监控。");return;}const c=e.target.closest("[data-copy-value]");if(c){copyFieldText(c.dataset.copyValue,"原始 HEX");}});
   $("dumpBase").addEventListener("input",renderDump);
   $("dumpHex").addEventListener("input",renderDump);
   $("dumpLoadSample").addEventListener("click",()=>{ $("dumpBase").value="0x22E59CA40A0"; $("dumpHex").value=SAMPLE_DUMP; dumpAll=false; renderDump(); });
