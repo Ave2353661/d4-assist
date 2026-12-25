@@ -1,16 +1,20 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
+using D4MemoryWorkbench;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, 0));
+builder.Services.AddSingleton<GameMemorySession>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<GameMemorySession>());
 
 var app = builder.Build();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
-app.MapGet("/api/status", () =>
+app.MapGet("/api/status", (GameMemorySession session) =>
 {
     var processes = Process.GetProcessesByName("Diablo IV");
     var found = new List<object>();
@@ -20,8 +24,8 @@ app.MapGet("/api/status", () =>
         {
             string? path = null;
             DateTimeOffset? started = null;
-            try { path = process.MainModule?.FileName; } catch { /* Access can be denied; keep process visible. */ }
-            try { started = process.StartTime; } catch { /* Process may exit while being inspected. */ }
+            try { path = process.MainModule?.FileName; } catch { }
+            try { started = process.StartTime; } catch { }
             found.Add(new
             {
                 processId = process.Id,
@@ -30,10 +34,11 @@ app.MapGet("/api/status", () =>
                 startTime = started
             });
         }
-        catch { /* Ignore a process that exited during enumeration. */ }
+        catch { }
         finally { process.Dispose(); }
     }
 
+    var memory = session.Status();
     return Results.Ok(new
     {
         checkedAt = DateTimeOffset.Now,
@@ -43,11 +48,7 @@ app.MapGet("/api/status", () =>
             processCount = found.Count,
             processes = found
         },
-        memoryEngine = new
-        {
-            state = "not-connected",
-            message = "进程检测已接通；ACD 实时读取适配器正在开发中。当前不会把演示数据伪装成实时数据。"
-        },
+        memoryEngine = memory,
         safety = new
         {
             host = "127.0.0.1",
@@ -57,6 +58,15 @@ app.MapGet("/api/status", () =>
     });
 });
 
+app.MapGet("/api/acds", (GameMemorySession session) => Results.Ok(session.AcdList()));
+app.MapGet("/api/acds/{id}/raw", (string id, GameMemorySession session) =>
+{
+    if (!uint.TryParse(id.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? id[2..] : id,
+            NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var acdId))
+        return Results.BadRequest(new { message = "ACD ID must be hexadecimal." });
+    var raw = session.ReadRaw(acdId);
+    return raw is null ? Results.NotFound(new { message = "ACD is not currently readable." }) : Results.Ok(raw);
+});
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 
 await app.StartAsync();
