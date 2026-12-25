@@ -1,0 +1,39 @@
+name: ACD Memory Workbench
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/acd-memory-workbench.yml"
+      - "tools/D4MemoryWorkbench/**"
+      - "src/D4Memory/**"
+      - "src/D4Data/**"
+  push:
+    branches:
+      - feature/acd-memory-workbench
+    paths:
+      - ".github/workflows/acd-memory-workbench.yml"
+      - "tools/D4MemoryWorkbench/**"
+      - "src/D4Memory/**"
+      - "src/D4Data/**"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore
+        run: dotnet restore tools/D4MemoryWorkbench/D4MemoryWorkbench.csproj
+      - name: Build
+        run: dotnet build tools/D4MemoryWorkbench/D4MemoryWorkbench.csproj --no-restore --configuration Release
+      - name: Check embedded JavaScript
+        shell: pwsh
+        run: |
+          $html = Get-Content "tools/D4MemoryWorkbench/wwwroot/index.html" -Raw
+          $match = [regex]::Match($html, '(?s)<script>(.*?)</script>')
+          if (-not $match.Success) { throw "No inline script found." }
+          $scriptPath = Join-Path $env:RUNNER_TEMP "workbench.js"
+          [IO.File]::WriteAllText($scriptPath, $match.Groups[1].Value)
+          node --check $scriptPath
