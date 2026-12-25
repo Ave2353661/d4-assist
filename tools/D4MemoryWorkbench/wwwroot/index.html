@@ -258,7 +258,7 @@ $("exportMonitor").addEventListener("click",()=>{
 });
 $("refreshAcds").addEventListener("click",refreshAcds);
 renderMonitorEvents();
-window.addEventListener("message",e=>{if(e.origin!==location.origin)return;const d=e.data;if(!d||d.type!=="acd-monitor-offset"||typeof d.offset!=="string"||!/^0x[0-9a-f]{1,3}$/i.test(d.offset))return;const input=$("monitorOffsets"),parts=input.value.split(",").map(x=>x.trim()).filter(Boolean),key=d.offset.toUpperCase();if(!parts.some(x=>x.replace(/^0x/i,"").toUpperCase()===key.slice(2)))parts.push(key);input.value=parts.join(",");showPage("monitor");copyNotice("已将偏移 "+key+" 加入监控列表");});
+window.addEventListener("message",e=>{if(e.origin!==location.origin)return;const d=e.data;if(!d||d.type!=="acd-monitor-offset"||typeof d.offset!=="string"||!/^0x[0-9a-f]{1,3}$/i.test(d.offset))return;const input=$("monitorOffsets"),parts=input.value.split(",").map(x=>x.trim()).filter(Boolean),key=d.offset.toUpperCase();if(!parts.some(x=>x.replace(/^0x/i,"").toUpperCase()===key.slice(2))){if(parts.length>=50){copyNotice("监控偏移已达到 50 个上限，请先移除不需要的偏移",true);return;}parts.push(key);}input.value=parts.join(",");showPage("monitor");copyNotice("已将偏移 "+key+" 加入监控列表");});
 refreshStatus();setInterval(refreshStatus,3000);setInterval(()=>{if(!$("acdsPage").classList.contains("hidden"))refreshAcds();},2500);
 </script>
 </body>
