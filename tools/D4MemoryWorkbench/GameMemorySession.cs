@@ -52,8 +52,8 @@ public sealed class GameMemorySession : BackgroundService
                 .ToDictionary(g => g.Key, g => g.First());
             return _acdSnapshot.Select(a =>
             {
-                actorsByAcd.TryGetValue(a.Id, out var actor);
-                var hasActor = actorsByAcd.ContainsKey(a.Id);
+                var foundActor = actorsByAcd.TryGetValue(a.Id, out var actor);
+                var hasActor = foundActor && actor.Id == a.RActorId && actor.ActorSno == a.ActorSno;
                 return new
                 {
                     id = a.Id,
@@ -65,6 +65,7 @@ public sealed class GameMemorySession : BackgroundService
                     slotAddress = $"0x{a.SlotAddress:X}",
                     attributesAddress = $"0x{a.AttributesAddress:X}",
                     hasRActor = hasActor,
+                    ractorMismatch = foundActor && !hasActor,
                     ractorPlacement = hasActor ? actor.Placement : (int?)null,
                     ractorWorldId = hasActor ? actor.WorldId : (uint?)null,
                     ractorSceneId = hasActor ? actor.SceneId : (uint?)null
