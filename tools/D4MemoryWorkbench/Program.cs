@@ -99,6 +99,8 @@ app.MapGet("/api/monitor", (string? ids, string? offsets, GameMemorySession sess
             var value = part.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? part[2..] : part;
             if (!int.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var offset))
                 return Results.BadRequest(new { message = $"Invalid offset: {part}" });
+            if (offset < 0)
+                return Results.BadRequest(new { message = $"偏移不能为负数：{part}。FFFFFFFF 这类值应作为字段内容监控，而不是偏移地址。" });
             parsedOffsets.Add(offset);
         }
     }
