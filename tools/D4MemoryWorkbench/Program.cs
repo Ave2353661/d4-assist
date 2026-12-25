@@ -59,6 +59,14 @@ app.MapGet("/api/status", (GameMemorySession session) =>
 });
 
 app.MapGet("/api/acds", (GameMemorySession session) => Results.Ok(session.AcdList()));
+app.MapGet("/api/acds/{id}/attributes", (string id, GameMemorySession session) =>
+{
+    if (!uint.TryParse(id.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? id[2..] : id,
+            NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var acdId))
+        return Results.BadRequest(new { message = "ACD ID must be hexadecimal." });
+    var attributes = session.ReadAttributes(acdId);
+    return attributes is null ? Results.NotFound(new { message = "ACD attributes are not currently readable." }) : Results.Ok(attributes);
+});
 app.MapGet("/api/acds/{id}/raw", (string id, GameMemorySession session) =>
 {
     if (!uint.TryParse(id.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? id[2..] : id,
