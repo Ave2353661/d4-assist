@@ -193,7 +193,7 @@ async function refreshMonitor(){
       return '<tr><td>0x'+r.acdId.toString(16).toUpperCase()+'</td><td>'+r.offset+'</td><td>'+r.hex+'</td><td>'+r.uint32+'</td><td>'+r.int32+'</td><td>'+Number(r.float32).toPrecision(8)+'</td><td class="'+(changed?'changed':'muted')+'">'+(changed?'已变化':'—')+'</td></tr>';
     }).join("")||'<tr><td colspan="7" class="muted">当前没有可读取的字段样本。确认游戏进程与 ACD ID。</td></tr>';
     monitorEventLines=monitorEventLines.slice(0,100);
-    $("monitorEvents").textContent=monitorEventLines.join("\\n")||"暂无变化事件";
+    $("monitorEvents").textContent=monitorEventLines.join("\n")||"暂无变化事件";
     monitorHistory.push({sampledAt:now,rows});
     if(monitorHistory.length>200)monitorHistory.shift();
   }catch(err){$("monitorState").textContent=err.message;}
