@@ -94,7 +94,7 @@ h1{font-size:22px;margin:0 0 5px}.subtitle{color:var(--muted);font-size:12px}
     </div>
     <div class="panel">
       <div class="panel-head"><h2>对象池</h2><span class="tag" id="acdListTag">等待连接</span></div>
-      <div class="table-wrap"><table><thead><tr><th>ACD ID</th><th>Actor SNO</th><th>RActor ID</th><th>位置 X / Y / Z</th><th>属性数</th><th>关联</th></tr></thead><tbody id="acdRows"><tr><td colspan="6" class="muted">等待内存读取引擎建立连接。</td></tr></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>ACD ID</th><th>Actor SNO</th><th>RActor ID</th><th>位置 X / Y / Z</th><th>属性</th><th>关联</th></tr></thead><tbody id="acdRows"><tr><td colspan="6" class="muted">等待内存读取引擎建立连接。</td></tr></tbody></table></div>
     </div>
     <div class="grid2">
       <div class="panel"><div class="panel-head"><h2>原始 HEX</h2><span class="tag">只读</span></div><p id="rawHint">选择一个 ACD 对象查看其完整原始槽位数据。</p><pre id="rawHex" class="raw">尚未选择对象</pre></div>
@@ -144,7 +144,7 @@ async function refreshAcds(){
     $("acdStride").textContent=engine.stride?engine.stride+" B":"—";
     $("acdSession").textContent=engine.state==="connected"?"已连接":engine.state==="discovering"?"发现中":"未连接";
     $("acdListTag").textContent=engine.message||"";
-    $("acdRows").innerHTML=items.map(a=>'<tr data-acd-id="'+a.id.toString(16).toUpperCase()+'" class="'+(selectedAcdId===a.id.toString(16).toUpperCase()?'selected':'')+'"><td>0x'+a.id.toString(16).toUpperCase()+'</td><td>'+a.actorSno+'</td><td>0x'+a.ractorId.toString(16).toUpperCase()+'</td><td>'+[a.x,a.y,a.z].map(n=>Number(n).toFixed(2)).join(" / ")+'</td><td>'+a.attributes.length+'</td><td>'+(a.hasRActor?'已关联':'无 RActor')+'</td></tr>').join("")||'<tr><td colspan="6" class="muted">当前没有可读取的 ACD 对象。</td></tr>';
+    $("acdRows").innerHTML=items.map(a=>'<tr data-acd-id="'+a.id.toString(16).toUpperCase()+'" class="'+(selectedAcdId===a.id.toString(16).toUpperCase()?'selected':'')+'"><td>0x'+a.id.toString(16).toUpperCase()+'</td><td>'+a.actorSno+'</td><td>0x'+a.ractorId.toString(16).toUpperCase()+'</td><td>'+[a.x,a.y,a.z].map(n=>Number(n).toFixed(2)).join(" / ")+'</td><td>'选择查看</td><td>'+(a.hasRActor?'已关联':'无 RActor')+'</td></tr>').join("")||'<tr><td colspan="6" class="muted">当前没有可读取的 ACD 对象。</td></tr>';
     document.querySelectorAll("#acdRows tr[data-acd-id]").forEach(row=>row.addEventListener("click",()=>selectAcd(row.dataset.acdId)));
     if(selectedAcdId!==null&&!items.some(a=>a.id.toString(16).toUpperCase()===selectedAcdId))selectedAcdId=null;
   }catch(err){$("acdListTag").textContent=err.message;}
@@ -158,7 +158,7 @@ async function selectAcd(id){
     const raw=await rawResponse.json(),items=await listResponse.json(),item=items.find(a=>a.id.toString(16).toUpperCase()===id);
     $("rawHint").textContent="ACD 0x"+id+" · 槽位 "+raw.slotAddress+" · "+raw.stride+" 字节";
     $("rawHex").textContent=raw.words.map(w=>w.offset+"  "+w.hex.padEnd(8," ")+"  "+(w.value??"")).join("\\n");
-    $("attributeRows").innerHTML=(item?.attributes||[]).map(a=>'<tr><td>'+escapeHtml(a.name)+'<br><span class="muted">0x'+a.id.toString(16).toUpperCase()+'</span></td><td>'+(a.parameter===-1?'—':'0x'+a.parameter.toString(16).toUpperCase())+'</td><td>'+a.rawValue+'</td><td>'+escapeHtml(a.value)+'</td><td>'+a.map+'</td></tr>').join("")||'<tr><td colspan="5" class="muted">该对象当前没有可读取的属性项。</td></tr>';
+    $("attributeRows").innerHTML=attributes.map(a=>'<tr><td>'+escapeHtml(a.name)+'<br><span class="muted">0x'+a.id.toString(16).toUpperCase()+'</span></td><td>'+(a.parameter===-1?'—':'0x'+a.parameter.toString(16).toUpperCase())+'</td><td>'+a.rawValue+'</td><td>'+escapeHtml(a.value)+'</td><td>'+a.map+'</td></tr>').join("")||'<tr><td colspan="5" class="muted">该对象当前没有可读取的属性项。</td></tr>';
   }catch(err){$("rawHint").textContent=err.message;$("rawHex").textContent="";}
 }
 $("refreshAcds").addEventListener("click",refreshAcds);
