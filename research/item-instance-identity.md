@@ -113,6 +113,17 @@ InventoryLocationMessageData：
 - d4-assist research/client-memory.md（feature/acd-memory-workbench）：https://github.com/Ave2353661/d4-assist/blob/feature/acd-memory-workbench/research/client-memory.md
 - 本轮核对基于 definitions.json 中对应 definition key/hash 和字段列表。
 
+## 补充线索：聊天物品链接中的唯一标识
+
+公开资料提供了另一条可能直接观察物品标识的路径：
+
+- 2023 年的技术文章记录，Diablo IV 物品聊天链接的 URI 形式类似 `[ITEM NAME](d4://Item.UniqueIdentifier)`。该文章作者说明这是通过游戏聊天/客户端行为观察到的格式；它没有证明 URI 中的标识就是 Online_UUID。来源：https://blog.hypn.za.net/2023/03/25/diablo-4-chat-icons-and-colours/ 。
+- 2024 年 Reddit 社区报告称，在聊天输入框中先输入左方括号、再插入物品链接并删除前面的字符，可以在输入内容中看到链接代码及 UID。该方法属于社区观察，尚未在当前游戏版本复现。来源：https://www.reddit.com/r/diablo4/comments/1c60hvq 。
+
+这提供了一个低成本的候选实验：在聊天输入框中插入一件测试装备的链接，只查看未发送的草稿内容，记录 d4://Item. 后面的标识；对同一件装备在不同位置重复读取，再与另一件同模板装备比较。
+
+证据边界：聊天链接 URI 中的 UniqueIdentifier / UID 可能与 Online_UUID 有关，但目前没有证据证明两者是同一字段、同一编码或同一生命周期。不能将 URI 标识直接命名为 Online_UUID。
+
 ## TODO
 
 - [ ] 找到 Online_UUID 在真实物品生成/获取过程中的实际值，确认 GeneratorToItemResponseMessage.tItemId 是否就是物品实例 ID。
