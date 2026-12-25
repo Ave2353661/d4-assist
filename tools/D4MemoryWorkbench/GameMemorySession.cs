@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using System.Buffers.Binary;\nusing System.Diagnostics;
 using D4Memory.Actors;
 using D4Memory.Safety;
 using D4Memory.Scan;
@@ -90,6 +90,43 @@ public sealed class GameMemorySession : BackgroundService
                     value = x.FormattedValue,
                     map = x.Map
                 }).ToArray();
+        }
+    }
+
+    public object Monitor(IReadOnlyList<uint> requestedIds, IReadOnlyList<int> offsets)
+    {
+        lock (_gate)
+        {
+            if (_reader is null || _acds is null)
+                return new { state = _state, sampledAt = DateTimeOffset.Now, rows = Array.Empty<object>() };
+
+            var ids = requestedIds.Count == 0
+                ? _acdSnapshot.Take(20).Select(a => a.Id).ToArray()
+                : requestedIds.Distinct().Take(20).ToArray();
+            var rows = new List<object>();
+            foreach (uint id in ids)
+            {
+                if (!_acds.TryGet(id, out var record)) continue;
+                int length = checked((int)_acds.Stride);
+                if (length is < 4 or > 4096) continue;
+                var bytes = new byte[length];
+                if (!_reader.TryRead(record.SlotAddress, bytes, bytes.Length)) continue;
+                foreach (int offset in offsets)
+                {
+                    if (offset < 0 || offset > length - sizeof(uint)) continue;
+                    uint raw = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(offset, sizeof(uint)));
+                    rows.Add(new
+                    {
+                        acdId = id,
+                        offset = $"0x{offset:X3}",
+                        hex = raw.ToString("X8"),
+                        uint32 = raw,
+                        int32 = unchecked((int)raw),
+                        float32 = BitConverter.UInt32BitsToSingle(raw)
+                    });
+                }
+            }
+            return new { state = _state, sampledAt = DateTimeOffset.Now, rows };
         }
     }
 
